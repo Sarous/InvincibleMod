@@ -15,6 +15,7 @@ public class InvinciblePlayerData {
     public boolean strengthUnlimited = true;
     public float flightLimit = 0.0f;
     public boolean flightUnlimited = true;
+    public float lastHealth = 20.0f;
 
     public float stamina = 100.0f;
 
@@ -36,6 +37,7 @@ public class InvinciblePlayerData {
         tag.putFloat("flight_limit", flightLimit);
         tag.putBoolean("flight_unlimited", flightUnlimited);
         tag.putFloat("stamina", stamina);
+        tag.putFloat("last_health", lastHealth);
         return tag;
     }
 
@@ -46,6 +48,7 @@ public class InvinciblePlayerData {
         data.regenProgress = tag.getDouble("regen_progress");
         data.flightDistance = tag.getDouble("flight_distance");
         data.flightUnlocked = tag.getBoolean("flight_unlocked");
+        data.lastHealth = tag.getFloat("last_health");
         try {
             data.strengthTier = StrengthTier.valueOf(tag.getString("strength_tier"));
         } catch (IllegalArgumentException ignored) {
