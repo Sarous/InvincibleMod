@@ -1,7 +1,7 @@
 package com.sarous.mcinvincible;
 
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -9,6 +9,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -38,6 +39,29 @@ public class InvincibleEvents {
             data.durabilityXp += delta;
         }
         data.lastHealth = current;
+    }
+
+    // ===== Durability: flat soak on incoming damage =====
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onLivingDamagePre(LivingDamageEvent.Pre event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (player.isCreative() || player.isSpectator()) return;
+        if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+
+        float incoming = event.getNewDamage();
+        float soak = getDurabilitySoak(player);
+        float penetrating = Math.max(0.0f, incoming - soak);
+
+        InvincibleMod.LOGGER.info(
+                "[MCInvincible] DamagePre: incoming={} soak={} penetrating={}",
+                incoming, soak, penetrating);
+
+        event.setNewDamage(penetrating);
+    }
+
+    private static float getDurabilitySoak(ServerPlayer player) {
+        return (float) InvincibleMod.PLACEHOLDER_DURABILITY_SOAK;
     }
 
     // ===== Strength: mining =====

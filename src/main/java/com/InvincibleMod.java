@@ -15,8 +15,11 @@ public class InvincibleMod {
     public static final ResourceLocation STRENGTH_MODIFIER_ID =
             ResourceLocation.fromNamespaceAndPath(MODID, "strength_bonus");
 
-    /** Placeholder until curves are wired. Replace with a derived value later. */
+    /** Placeholder until curves are wired. */
     public static final double PLACEHOLDER_STRENGTH_BONUS = 1.0;
+
+    /** Placeholder durability soak (flat HP reduction per hit). */
+    public static final double PLACEHOLDER_DURABILITY_SOAK = 0.5;
 
     public InvincibleMod(IEventBus modEventBus, ModContainer modContainer) {
         ModAttachments.ATTACHMENT_TYPES.register(modEventBus);
