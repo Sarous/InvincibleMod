@@ -1,18 +1,21 @@
 package com.sarous.mcinvincible;
 
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -72,7 +75,7 @@ public class InvincibleEvents {
         if (player.isCreative()) return;
 
         PreHitState state = new PreHitState();
-        state.grossDamage = event.getAmount();          // pre-armor, pre-absorption
+        state.grossDamage = event.getAmount();
         state.targetHealthBefore = target.getHealth();
         PRE_HIT.put(target.getUUID(), state);
     }
@@ -85,10 +88,8 @@ public class InvincibleEvents {
         PreHitState state = PRE_HIT.remove(event.getEntity().getUUID());
         if (state == null) return;
 
-        // Non-lethal only
         if (event.getEntity().isDeadOrDying()) return;
 
-        // XP = min(gross, target HP before hit). Skill bonus term (0.5*S) added later when calibrated.
         double xp = Math.min(state.grossDamage, state.targetHealthBefore);
         if (xp <= 0) return;
 
@@ -96,13 +97,26 @@ public class InvincibleEvents {
         data.strengthXp += xp;
     }
 
-    // ===== Login / respawn: initialize lastHealth =====
+    // ===== Strength attribute application =====
+
+    private static void applyStrengthAttribute(ServerPlayer player) {
+        var attribute = player.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attribute == null) return;
+        attribute.removeModifier(InvincibleMod.STRENGTH_MODIFIER_ID);
+        attribute.addPermanentModifier(new AttributeModifier(
+                InvincibleMod.STRENGTH_MODIFIER_ID,
+                InvincibleMod.PLACEHOLDER_STRENGTH_BONUS,
+                AttributeModifier.Operation.ADD_VALUE));
+    }
+
+    // ===== Lifecycle =====
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         InvinciblePlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
         data.lastHealth = player.getHealth();
+        applyStrengthAttribute(player);
         InvincibleMod.LOGGER.info("[MCInvincible] Login: strengthXp={} durabilityXp={} lastHealth={}",
                 data.strengthXp, data.durabilityXp, data.lastHealth);
     }
@@ -112,6 +126,7 @@ public class InvincibleEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         InvinciblePlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
         data.lastHealth = player.getHealth();
+        applyStrengthAttribute(player);
     }
 
     @SubscribeEvent
