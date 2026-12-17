@@ -21,8 +21,10 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+      - name: Grant execute permission for gradlew and retry script
+        run: |
+          chmod +x gradlew
+          chmod +x .github/scripts/gradle-retry.sh
 
       - name: Build with Gradle
-        run: ./gradlew build
+        run: .github/scripts/gradle-retry.sh ./gradlew build
