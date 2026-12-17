@@ -15,11 +15,11 @@ public class InvincibleMod {
     public static final ResourceLocation STRENGTH_MODIFIER_ID =
             ResourceLocation.fromNamespaceAndPath(MODID, "strength_bonus");
 
-    /** Placeholder until curves are wired. */
-    public static final double PLACEHOLDER_STRENGTH_BONUS = 1.0;
+    /** Durability XP required per 1.0 soak point. Higher = slower durability growth. */
+    public static final double DURABILITY_XP_PER_SOAK = 200.0;
 
-    /** Placeholder durability soak (flat HP reduction per hit). */
-    public static final double PLACEHOLDER_DURABILITY_SOAK = 0.5;
+    /** Strength XP required per 1.0 attack damage bonus. Higher = slower strength growth. */
+    public static final double STRENGTH_XP_PER_BONUS = 5000.0;
 
     public InvincibleMod(IEventBus modEventBus, ModContainer modContainer) {
         ModAttachments.ATTACHMENT_TYPES.register(modEventBus);
