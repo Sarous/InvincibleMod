@@ -58,7 +58,12 @@ public class InvincibleEvents {
 
     private static float getDurabilitySoak(ServerPlayer player) {
         InvinciblePlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
-        return (float) (data.durabilityXp / InvincibleMod.DURABILITY_XP_PER_SOAK);
+        double soak = data.durabilityXp / Config.DURABILITY_XP_PER_SOAK.get();
+        double cap = Config.DURABILITY_SOAK_CAP.get();
+        if (cap >= 0.0) {
+            soak = Math.min(soak, cap);
+        }
+        return (float) soak;
     }
 
     // ===== Strength: melee (non-lethal only) =====
@@ -108,7 +113,7 @@ public class InvincibleEvents {
         var attribute = player.getAttribute(Attributes.ATTACK_DAMAGE);
         if (attribute == null) return;
         InvinciblePlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
-        double bonus = data.strengthXp / InvincibleMod.STRENGTH_XP_PER_BONUS;
+        double bonus = data.strengthXp / Config.STRENGTH_XP_PER_BONUS.get();
         attribute.removeModifier(InvincibleMod.STRENGTH_MODIFIER_ID);
         attribute.addPermanentModifier(new AttributeModifier(
                 InvincibleMod.STRENGTH_MODIFIER_ID,
@@ -124,9 +129,6 @@ public class InvincibleEvents {
         if (!player.getMainHandItem().isEmpty()) return;
 
         double bonus = getStrengthBonus(player);
-        // Total fist damage = 1.0 + bonus. Vanilla pickaxe damage table:
-        // wood 2, stone 3, iron 4, diamond 5, netherite 6
-        // → harvest level = floor(totalDamage) - 2, clamped to [0, 4]
         int effectiveLevel = (int) Math.floor(1.0 + bonus) - 2;
         if (effectiveLevel < 0) return;
 
@@ -143,13 +145,12 @@ public class InvincibleEvents {
 
     private static double getStrengthBonus(Player player) {
         if (!(player instanceof ServerPlayer sp)) {
-            // Fallback for client-side or non-server player
             var attr = player.getAttribute(Attributes.ATTACK_DAMAGE);
             if (attr == null) return 0.0;
             return attr.getValue() - 1.0;
         }
         InvinciblePlayerData data = sp.getData(ModAttachments.PLAYER_DATA.get());
-        return data.strengthXp / InvincibleMod.STRENGTH_XP_PER_BONUS;
+        return data.strengthXp / Config.STRENGTH_XP_PER_BONUS.get();
     }
 
     // ===== Lifecycle =====
