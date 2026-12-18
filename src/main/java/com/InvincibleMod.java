@@ -19,5 +19,7 @@ public class InvincibleMod {
     public InvincibleMod(IEventBus modEventBus, ModContainer modContainer) {
         ModAttachments.ATTACHMENT_TYPES.register(modEventBus);
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        modEventBus.addListener(Network::register);
+        LOGGER.info("[MCInvincible] Mod constructed, network listener added");
     }
 }

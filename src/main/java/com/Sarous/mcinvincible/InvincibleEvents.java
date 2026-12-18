@@ -50,6 +50,29 @@ public class InvincibleEvents {
             }
         }
         data.lastHealth = current;
+
+        // Flight unlock
+        if (!data.flightUnlocked && (data.strengthXp > 0 || data.durabilityXp > 0)) {
+            data.flightUnlocked = true;
+            InvincibleMod.LOGGER.info("[MCInvincible] Flight unlocked");
+        }
+
+        // Flight landing deactivation
+        var abilities = player.getAbilities();
+        if (abilities.flying && player.onGround()) {
+            abilities.flying = false;
+            abilities.mayfly = false;
+            player.onUpdateAbilities();
+        }
+
+        // Flight distance tracking
+        if (abilities.flying) {
+            double moved = player.position().distanceTo(new net.minecraft.world.phys.Vec3(
+                    player.xOld, player.yOld, player.zOld));
+            if (moved > 0) {
+                data.flightDistance += moved;
+            }
+        }
     }
 
     // ===== Durability: derived soak (non-deprivation only) =====
@@ -82,24 +105,8 @@ public class InvincibleEvents {
         return (float) soak;
     }
 
-    // ===== Durability: air drain reduction (LivingBreatheEvent + accumulator) =====
+    // ===== Durability: air drain reduction =====
 
-    /**
-     * Air drain reduction via LivingBreatheEvent. Vanilla consumes 1 air per
-     * tick underwater (300 ticks = 15 seconds). We reduce the consumption rate
-     * toward 1/80 (1200 seconds = full game-day at high durability) using a
-     * saturation curve on durabilityXp.
-     *
-     *   durabilityBonus = 79 * (1 - e^(-durabilityXp / 200))
-     *   consumptionRate = 1 / (1 + durabilityBonus)
-     *
-     * At durabilityXp = 800 (soak 4): bonus ~77.6, rate ~1/78.6, breath ~19.5 min
-     * At durabilityXp = 200 (soak 1): bonus ~49.9, rate ~1/50.9, breath ~12 min
-     * At infinity: rate -> 1/80, breath -> 20 min (full game-day)
-     *
-     * The consumption rate is fractional; an accumulator converts it to
-     * integer air ticks.
-     */
     private static final double AIR_BONUS_MAX = 79.0;
     private static final double AIR_BONUS_K = 200.0;
     private static final Map<UUID, Double> AIR_DEBT = new HashMap<>();
@@ -219,8 +226,8 @@ public class InvincibleEvents {
         AIR_DEBT.remove(player.getUUID());
         applyStrengthAttribute(player);
         InvincibleMod.LOGGER.info(
-                "[MCInvincible] Login: strengthXp={} durabilityXp={} lastHealth={}",
-                data.strengthXp, data.durabilityXp, data.lastHealth);
+                "[MCInvincible] Login: strengthXp={} durabilityXp={} flightUnlocked={} flightDistance={}",
+                data.strengthXp, data.durabilityXp, data.flightUnlocked, data.flightDistance);
     }
 
     @SubscribeEvent
@@ -239,7 +246,7 @@ public class InvincibleEvents {
         AIR_DEBT.remove(player.getUUID());
         InvinciblePlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
         InvincibleMod.LOGGER.info(
-                "[MCInvincible] Logout: strengthXp={} durabilityXp={}",
-                data.strengthXp, data.durabilityXp);
+                "[MCInvincible] Logout: strengthXp={} durabilityXp={} flightDistance={}",
+                data.strengthXp, data.durabilityXp, data.flightDistance);
     }
 }
