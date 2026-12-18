@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -27,11 +28,6 @@ public class InvincibleEvents {
 
     // ===== Durability: deprivation damage exclusion =====
 
-    /**
-     * Deprivation damage comes from body-function failure (drowning, starvation,
-     * suffocation), not external injury. It should not be soaked and should not
-     * grant durability XP.
-     */
     private static boolean isDeprivationDamage(net.minecraft.world.damagesource.DamageSource source) {
         return source.is(DamageTypes.DROWN)
                 || source.is(DamageTypes.STARVE)
@@ -49,13 +45,6 @@ public class InvincibleEvents {
         float current = player.getHealth();
         float delta = data.lastHealth - current;
         if (delta > 0) {
-            // Only count non-deprivation damage toward durability XP.
-            // Deprivation sources (drown, starve, in_wall) are excluded.
-            // The tick handler cannot see the damage source, so we rely on
-            // the Pre handler to have already skipped soak for these sources.
-            // For XP: deprivation damage that penetrated will still show up
-            // here as net HP lost. To exclude it, we check the player's
-            // recent damage source via a short-lived flag set in Pre.
             if (!data.lastDamageWasDeprivation) {
                 data.durabilityXp += delta;
             }
@@ -72,11 +61,8 @@ public class InvincibleEvents {
         if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
 
         InvinciblePlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
-
-        // Mark whether this damage is deprivation, for the tick handler.
         data.lastDamageWasDeprivation = isDeprivationDamage(event.getSource());
 
-        // Deprivation damage bypasses the soak entirely.
         if (data.lastDamageWasDeprivation) return;
 
         float incoming = event.getNewDamage();
@@ -94,6 +80,45 @@ public class InvincibleEvents {
             soak = Math.min(soak, cap);
         }
         return (float) soak;
+    }
+
+    // ===== Durability: air drain reduction (LivingBreatheEvent + accumulator) =====
+
+    /**
+     * Air drain reduction via LivingBreatheEvent. Vanilla consumes 1 air per
+     * tick underwater (300 ticks = 15 seconds). We reduce the consumption rate
+     * toward 1/80 (1200 seconds = full game-day at high durability) using a
+     * saturation curve on durabilityXp.
+     *
+     *   durabilityBonus = 79 * (1 - e^(-durabilityXp / 200))
+     *   consumptionRate = 1 / (1 + durabilityBonus)
+     *
+     * At durabilityXp = 800 (soak 4): bonus ~77.6, rate ~1/78.6, breath ~19.5 min
+     * At durabilityXp = 200 (soak 1): bonus ~49.9, rate ~1/50.9, breath ~12 min
+     * At infinity: rate -> 1/80, breath -> 20 min (full game-day)
+     *
+     * The consumption rate is fractional; an accumulator converts it to
+     * integer air ticks.
+     */
+    private static final double AIR_BONUS_MAX = 79.0;
+    private static final double AIR_BONUS_K = 200.0;
+    private static final Map<UUID, Double> AIR_DEBT = new HashMap<>();
+
+    @SubscribeEvent
+    public static void onLivingBreathe(LivingBreatheEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (player.isCreative() || player.isSpectator()) return;
+        if (event.canBreathe()) return;
+
+        InvinciblePlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
+        double bonus = AIR_BONUS_MAX * (1.0 - Math.exp(-data.durabilityXp / AIR_BONUS_K));
+        double rate = 1.0 / (1.0 + bonus);
+
+        double debt = AIR_DEBT.getOrDefault(player.getUUID(), 0.0) + rate;
+        int consume = (int) debt;
+        AIR_DEBT.put(player.getUUID(), debt - consume);
+
+        event.setConsumeAirAmount(consume);
     }
 
     // ===== Strength: melee (non-lethal only) =====
@@ -191,6 +216,7 @@ public class InvincibleEvents {
         InvinciblePlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
         data.lastHealth = player.getHealth();
         data.lastDamageWasDeprivation = false;
+        AIR_DEBT.remove(player.getUUID());
         applyStrengthAttribute(player);
         InvincibleMod.LOGGER.info(
                 "[MCInvincible] Login: strengthXp={} durabilityXp={} lastHealth={}",
@@ -203,12 +229,14 @@ public class InvincibleEvents {
         InvinciblePlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
         data.lastHealth = player.getHealth();
         data.lastDamageWasDeprivation = false;
+        AIR_DEBT.remove(player.getUUID());
         applyStrengthAttribute(player);
     }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        AIR_DEBT.remove(player.getUUID());
         InvinciblePlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
         InvincibleMod.LOGGER.info(
                 "[MCInvincible] Logout: strengthXp={} durabilityXp={}",
