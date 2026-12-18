@@ -1,5 +1,6 @@
 package com.sarous.mcinvincible;
 
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -9,7 +10,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -25,6 +25,19 @@ import java.util.UUID;
 @EventBusSubscriber(modid = InvincibleMod.MODID, bus = EventBusSubscriber.Bus.GAME)
 public class InvincibleEvents {
 
+    // ===== Durability: deprivation damage exclusion =====
+
+    /**
+     * Deprivation damage comes from body-function failure (drowning, starvation,
+     * suffocation), not external injury. It should not be soaked and should not
+     * grant durability XP.
+     */
+    private static boolean isDeprivationDamage(net.minecraft.world.damagesource.DamageSource source) {
+        return source.is(DamageTypes.DROWN)
+                || source.is(DamageTypes.STARVE)
+                || source.is(DamageTypes.IN_WALL);
+    }
+
     // ===== Durability: net HP lost, tick-based =====
 
     @SubscribeEvent
@@ -36,18 +49,35 @@ public class InvincibleEvents {
         float current = player.getHealth();
         float delta = data.lastHealth - current;
         if (delta > 0) {
-            data.durabilityXp += delta;
+            // Only count non-deprivation damage toward durability XP.
+            // Deprivation sources (drown, starve, in_wall) are excluded.
+            // The tick handler cannot see the damage source, so we rely on
+            // the Pre handler to have already skipped soak for these sources.
+            // For XP: deprivation damage that penetrated will still show up
+            // here as net HP lost. To exclude it, we check the player's
+            // recent damage source via a short-lived flag set in Pre.
+            if (!data.lastDamageWasDeprivation) {
+                data.durabilityXp += delta;
+            }
         }
         data.lastHealth = current;
     }
 
-    // ===== Durability: derived soak =====
+    // ===== Durability: derived soak (non-deprivation only) =====
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLivingDamagePre(LivingDamageEvent.Pre event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (player.isCreative() || player.isSpectator()) return;
         if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+
+        InvinciblePlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
+
+        // Mark whether this damage is deprivation, for the tick handler.
+        data.lastDamageWasDeprivation = isDeprivationDamage(event.getSource());
+
+        // Deprivation damage bypasses the soak entirely.
+        if (data.lastDamageWasDeprivation) return;
 
         float incoming = event.getNewDamage();
         float soak = getDurabilitySoak(player);
@@ -160,6 +190,7 @@ public class InvincibleEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         InvinciblePlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
         data.lastHealth = player.getHealth();
+        data.lastDamageWasDeprivation = false;
         applyStrengthAttribute(player);
         InvincibleMod.LOGGER.info(
                 "[MCInvincible] Login: strengthXp={} durabilityXp={} lastHealth={}",
@@ -171,6 +202,7 @@ public class InvincibleEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         InvinciblePlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
         data.lastHealth = player.getHealth();
+        data.lastDamageWasDeprivation = false;
         applyStrengthAttribute(player);
     }
 

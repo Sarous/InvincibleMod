@@ -15,9 +15,12 @@ public class InvinciblePlayerData {
     public boolean strengthUnlimited = true;
     public float flightLimit = 0.0f;
     public boolean flightUnlimited = true;
-    public float lastHealth = 20.0f;
 
     public float stamina = 100.0f;
+    public float lastHealth = 20.0f;
+
+    /** Transient flag: was the last damage tick a deprivation source? */
+    public boolean lastDamageWasDeprivation = false;
 
     public enum StrengthTier { VANILLA, RESTRAINED, FULL }
 
@@ -38,6 +41,7 @@ public class InvinciblePlayerData {
         tag.putBoolean("flight_unlimited", flightUnlimited);
         tag.putFloat("stamina", stamina);
         tag.putFloat("last_health", lastHealth);
+        // lastDamageWasDeprivation is transient — not persisted.
         return tag;
     }
 
@@ -48,7 +52,6 @@ public class InvinciblePlayerData {
         data.regenProgress = tag.getDouble("regen_progress");
         data.flightDistance = tag.getDouble("flight_distance");
         data.flightUnlocked = tag.getBoolean("flight_unlocked");
-        data.lastHealth = tag.getFloat("last_health");
         try {
             data.strengthTier = StrengthTier.valueOf(tag.getString("strength_tier"));
         } catch (IllegalArgumentException ignored) {
@@ -59,6 +62,8 @@ public class InvinciblePlayerData {
         data.flightLimit = tag.getFloat("flight_limit");
         data.flightUnlimited = tag.getBoolean("flight_unlimited");
         data.stamina = tag.getFloat("stamina");
+        data.lastHealth = tag.getFloat("last_health");
+        data.lastDamageWasDeprivation = false;
         return data;
     }
 }
