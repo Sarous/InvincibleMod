@@ -1,23 +1,119 @@
-
 package com.sarous.mcinvincible;
 
-/**
- * Flight input is handled by Minecraft's native creative-flight controller.
- *
- * Native behavior:
- * - Double-tap jump: toggle flight.
- * - Jump: ascend.
- * - Sneak: descend.
- * - WASD: horizontal movement.
- * - No movement input: hover.
- *
- * Do not send FlightTogglePayload from this class.
- *
- * Sending a second toggle packet would conflict with Minecraft's
- * native double-tap flight handling.
- */
-public final class ClientFlightInput {
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.Input;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 
-    private ClientFlightInput() {
+@EventBusSubscriber(modid = InvincibleMod.MODID, value = Dist.CLIENT)
+public class ClientFlightInput {
+
+    private static final double DRAG = 0.91;
+    private static final float ACCEL = 0.02f;
+    private static final float DECAY = 0.90f;
+
+    private static float forwardSpeed = 0.0f;
+    private static float strafeSpeed = 0.0f;
+    private static float verticalSpeed = 0.0f;
+
+    // Sprint toggle (only when flying)
+    private static boolean flightSprintEnabled = false;
+    private static boolean wasSprintKeyDown = false;
+
+    @SubscribeEvent
+    public static void onMovementInput(MovementInputUpdateEvent event) {
+        if (!(event.getEntity() instanceof LocalPlayer player)) return;
+        if (!player.getAbilities().flying) return;
+
+        Input input = event.getInput();
+        input.up = false;
+        input.down = false;
+        input.forwardImpulse = 0.0f;
+        input.leftImpulse = 0.0f;
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null) return;
+
+        if (!player.getAbilities().flying) {
+            forwardSpeed = 0.0f;
+            strafeSpeed = 0.0f;
+            verticalSpeed = 0.0f;
+            flightSprintEnabled = false;
+            wasSprintKeyDown = false;
+            return;
+        }
+
+        // Toggle flight sprint on sprint key press
+        boolean sprintKeyDown = mc.options.keySprint.isDown();
+        boolean sprintKeyPressed = sprintKeyDown && !wasSprintKeyDown;
+        wasSprintKeyDown = sprintKeyDown;
+
+        if (sprintKeyPressed) {
+            flightSprintEnabled = !flightSprintEnabled;
+        }
+
+        double maxSpeed = player.getAbilities().getFlyingSpeed() / (1.0 - DRAG);
+        float maxSpeedF = (float) maxSpeed;
+
+        float walkCap = Math.min(
+                ClientConfig.WALK_CAP.get().floatValue() / 20.0f,
+                maxSpeedF
+        );
+
+        float cap = flightSprintEnabled ? maxSpeedF : walkCap;
+
+        // Forward throttle (W/S)
+        if (mc.options.keyUp.isDown()) forwardSpeed += ACCEL;
+        else if (mc.options.keyDown.isDown()) forwardSpeed -= ACCEL;
+        else forwardSpeed *= DECAY;
+        if (Math.abs(forwardSpeed) < 0.001f) forwardSpeed = 0.0f;
+
+        // Strafe throttle (D/A)
+        if (mc.options.keyRight.isDown()) strafeSpeed += ACCEL;
+        else if (mc.options.keyLeft.isDown()) strafeSpeed -= ACCEL;
+        else strafeSpeed *= DECAY;
+        if (Math.abs(strafeSpeed) < 0.001f) strafeSpeed = 0.0f;
+
+        // Vertical throttle (Space/Shift)
+        if (mc.options.keyJump.isDown()) verticalSpeed += ACCEL;
+        else if (mc.options.keyShift.isDown()) verticalSpeed -= ACCEL;
+        else verticalSpeed *= DECAY;
+        if (Math.abs(verticalSpeed) < 0.001f) verticalSpeed = 0.0f;
+
+        forwardSpeed = Math.max(-cap, Math.min(cap, forwardSpeed));
+        strafeSpeed = Math.max(-cap, Math.min(cap, strafeSpeed));
+        verticalSpeed = Math.max(-cap, Math.min(cap, verticalSpeed));
+
+        Vec3 look = player.getLookAngle();
+
+        double yawRad = Math.toRadians(player.getYRot());
+        double rightX = -Math.cos(yawRad);
+        double rightZ = -Math.sin(yawRad);
+
+        double dx = look.x * forwardSpeed + rightX * strafeSpeed;
+        double dz = look.z * forwardSpeed + rightZ * strafeSpeed;
+        double dy = look.y * forwardSpeed + verticalSpeed;
+
+        double hm = Math.sqrt(dx * dx + dz * dz);
+        if (hm > cap && hm > 1e-6) {
+            double s = cap / hm;
+            dx *= s;
+            dz *= s;
+        }
+
+        dy = Math.max(-cap, Math.min(cap, dy));
+
+        player.setDeltaMovement(dx, dy, dz);
+        player.setPose(Pose.FALL_FLYING);
     }
 }

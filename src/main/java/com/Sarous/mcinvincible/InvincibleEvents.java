@@ -1,4 +1,3 @@
-
 package com.sarous.mcinvincible;
 
 import net.minecraft.resources.ResourceLocation;
@@ -12,6 +11,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -36,6 +36,12 @@ public class InvincibleEvents {
                     InvincibleMod.MODID,
                     "flight_unlock"
             );
+
+    // Fall damage restoration: mayfly suppresses vanilla fall damage,
+    // so we track fall distance manually and re-apply on landing
+    // when the player was not flying.
+    private static final Map<UUID, Double> LAST_FALL_DISTANCE = new HashMap<>();
+    private static final Map<UUID, Boolean> WAS_FLYING_LAST_TICK = new HashMap<>();
 
     // ===== Flight permission =====
 
@@ -107,15 +113,9 @@ public class InvincibleEvents {
             );
         }
 
-        // Ensure flight permission exists whenever flight is unlocked.
         if (data.flightUnlocked) {
             applyFlightPermission(player);
         }
-
-        // IMPORTANT:
-        // Do not deactivate flight when landing.
-        // Do not modify abilities.flying here.
-        // Do not modify the deprecated abilities.mayfly field.
 
         // Flight distance tracking
         var abilities = player.getAbilities();
@@ -132,6 +132,28 @@ public class InvincibleEvents {
             if (moved > 0) {
                 data.flightDistance += moved;
             }
+        }
+
+        // Fall damage restoration (mayfly suppresses vanilla fall damage)
+        if (data.flightUnlocked) {
+            boolean flying = abilities.flying;
+            double fall = player.fallDistance;
+            boolean onGround = player.onGround();
+
+            Double prevFall = LAST_FALL_DISTANCE.get(player.getUUID());
+            Boolean prevFlying = WAS_FLYING_LAST_TICK.get(player.getUUID());
+
+            if (prevFall != null && prevFall > 3.0 && onGround
+                    && !Boolean.TRUE.equals(prevFlying)
+                    && player.level().getGameRules().getBoolean(GameRules.RULE_FALL_DAMAGE)) {
+                float damage = (float) (prevFall - 3.0);
+                if (damage > 0.0f) {
+                    player.hurt(player.damageSources().fall(), damage);
+                }
+            }
+
+            LAST_FALL_DISTANCE.put(player.getUUID(), onGround ? 0.0 : fall);
+            WAS_FLYING_LAST_TICK.put(player.getUUID(), flying);
         }
     }
 
@@ -363,6 +385,9 @@ public class InvincibleEvents {
 
         AIR_DEBT.remove(player.getUUID());
 
+        LAST_FALL_DISTANCE.remove(player.getUUID());
+        WAS_FLYING_LAST_TICK.remove(player.getUUID());
+
         applyStrengthAttribute(player);
 
         if (data.flightUnlocked) {
@@ -375,6 +400,8 @@ public class InvincibleEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
 
         AIR_DEBT.remove(player.getUUID());
+        LAST_FALL_DISTANCE.remove(player.getUUID());
+        WAS_FLYING_LAST_TICK.remove(player.getUUID());
 
         InvinciblePlayerData data =
                 player.getData(ModAttachments.PLAYER_DATA.get());
