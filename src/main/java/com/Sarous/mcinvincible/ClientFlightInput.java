@@ -1,3 +1,4 @@
+
 package com.sarous.mcinvincible;
 
 import net.minecraft.client.Minecraft;
@@ -62,15 +63,19 @@ public class ClientFlightInput {
             flightSprintEnabled = !flightSprintEnabled;
         }
 
+        // Skill-derived hard cap
         double maxSpeed = player.getAbilities().getFlyingSpeed() / (1.0 - DRAG);
         float maxSpeedF = (float) maxSpeed;
 
-        float walkCap = Math.min(
-                ClientConfig.WALK_CAP.get().floatValue() / 20.0f,
-                maxSpeedF
-        );
+        // Select the soft cap for the current flight mode
+        double configuredCap = flightSprintEnabled
+                ? ClientConfig.SPRINT_CAP.get()
+                : ClientConfig.WALK_CAP.get();
 
-        float cap = flightSprintEnabled ? maxSpeedF : walkCap;
+        // Negative values disable the soft cap
+        float cap = configuredCap < 0
+                ? maxSpeedF
+                : Math.min((float) (configuredCap / 20.0), maxSpeedF);
 
         // Forward throttle (W/S)
         if (mc.options.keyUp.isDown()) forwardSpeed += ACCEL;
@@ -90,6 +95,7 @@ public class ClientFlightInput {
         else verticalSpeed *= DECAY;
         if (Math.abs(verticalSpeed) < 0.001f) verticalSpeed = 0.0f;
 
+        // Apply per-axis speed limits
         forwardSpeed = Math.max(-cap, Math.min(cap, forwardSpeed));
         strafeSpeed = Math.max(-cap, Math.min(cap, strafeSpeed));
         verticalSpeed = Math.max(-cap, Math.min(cap, verticalSpeed));
@@ -104,6 +110,7 @@ public class ClientFlightInput {
         double dz = look.z * forwardSpeed + rightZ * strafeSpeed;
         double dy = look.y * forwardSpeed + verticalSpeed;
 
+        // Horizontal magnitude cap
         double hm = Math.sqrt(dx * dx + dz * dz);
         if (hm > cap && hm > 1e-6) {
             double s = cap / hm;
@@ -111,6 +118,7 @@ public class ClientFlightInput {
             dz *= s;
         }
 
+        // Vertical cap
         dy = Math.max(-cap, Math.min(cap, dy));
 
         player.setDeltaMovement(dx, dy, dz);

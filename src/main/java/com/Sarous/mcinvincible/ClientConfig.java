@@ -1,17 +1,22 @@
+
 package com.sarous.mcinvincible;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public class ClientConfig {
-    private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
-    public static final ModConfigSpec.DoubleValue WALK_CAP = BUILDER
-            .comment(
-                    "Walking-flight speed cap, in blocks per second. Applies to all three axes "
-                            + "(forward, strafe, vertical) when the sprint key is not held. "
-                            + "Sprinting uses full creative flight speed. "
-                            + "Default is vanilla player ground walking speed (4.317 blocks/second).")
-            .defineInRange("walkCap", 4.317, 0.1, 100.0);
+    private static final ModConfigSpec.Builder BUILDER =
+            new ModConfigSpec.Builder();
+
+    public static final ModConfigSpec.DoubleValue WALK_CAP =
+            BUILDER
+                    .comment("Low-speed flight cap, in blocks per second. Applies independently to mouseward/anti-mouseward movement, left/right strafing, and world-vertical movement when sprint flight is not toggled. Does not override your Flight Speed skill hard cap. Set to -1 to disable the cap. Default: 4.317 (vanilla walking speed). Allowed values: -1 or 0.1 to 100.0.")
+                    .defineInRange("walkCap", 4.317, -1.0, 100.0);
+
+    public static final ModConfigSpec.DoubleValue SPRINT_CAP =
+            BUILDER
+                    .comment("High-speed flight cap, in blocks per second. Applies independently to mouseward/anti-mouseward movement, left/right strafing, and world-vertical movement when sprint flight is toggled. Does not override your Flight Speed skill hard cap. Set to -1 to disable the cap. Default: 100. Allowed values: -1 or 0.1 to 100.0.")
+                    .defineInRange("sprintCap", -1.0, -1.0, 100.0);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 }
