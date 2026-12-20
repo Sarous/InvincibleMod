@@ -1,4 +1,4 @@
-package com.sarous.mcinvincible;
+package com.sarous.invinciblemod;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 

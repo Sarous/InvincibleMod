@@ -1,5 +1,5 @@
 
-package com.sarous.mcinvincible;
+package com.sarous.invinciblemod;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -40,14 +40,14 @@ public record FlightTogglePayload() implements CustomPacketPayload {
 
             if (!data.flightUnlocked) {
                 InvincibleMod.LOGGER.info(
-                        "[MCInvincible] Flight toggle rejected: flight locked"
+                        "[InvincibleMod] Flight toggle rejected: flight locked"
                 );
                 return;
             }
 
             if (!((IPlayerExtension) player).mayFly()) {
                 InvincibleMod.LOGGER.warn(
-                        "[MCInvincible] Flight toggle rejected: mayFly() is false"
+                        "[InvincibleMod] Flight toggle rejected: mayFly() is false"
                 );
                 return;
             }
@@ -62,7 +62,7 @@ public record FlightTogglePayload() implements CustomPacketPayload {
             player.onUpdateAbilities();
 
             InvincibleMod.LOGGER.info(
-                    "[MCInvincible] Flight toggle: {} -> {}, mayFly={}, onGround={}",
+                    "[InvincibleMod] Flight toggle: {} -> {}, mayFly={}, onGround={}",
                     previousState ? "ON" : "OFF",
                     newState ? "ON" : "OFF",
                     ((IPlayerExtension) player).mayFly(),

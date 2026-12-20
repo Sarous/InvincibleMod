@@ -1,4 +1,4 @@
-package com.sarous.mcinvincible;
+package com.sarous.invinciblemod;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -51,7 +51,7 @@ public class InvincibleEvents {
 
         if (attribute == null) {
             InvincibleMod.LOGGER.error(
-                    "[MCInvincible] CREATIVE_FLIGHT attribute unavailable for {}",
+                    "[InvincibleMod] CREATIVE_FLIGHT attribute unavailable for {}",
                     player.getName().getString()
             );
             return;
@@ -65,7 +65,7 @@ public class InvincibleEvents {
             ));
 
             InvincibleMod.LOGGER.info(
-                    "[MCInvincible] Creative flight permission granted to {}",
+                    "[InvincibleMod] Creative flight permission granted to {}",
                     player.getName().getString()
             );
         }
@@ -109,7 +109,7 @@ public class InvincibleEvents {
             data.flightUnlocked = true;
 
             InvincibleMod.LOGGER.info(
-                    "[MCInvincible] Flight unlocked"
+                    "[InvincibleMod] Flight unlocked"
             );
         }
 
@@ -364,7 +364,7 @@ public class InvincibleEvents {
         }
 
         InvincibleMod.LOGGER.info(
-                "[MCInvincible] Login: strengthXp={} durabilityXp={} flightUnlocked={} flightDistance={} mayFly={}",
+                "[InvincibleMod] Login: strengthXp={} durabilityXp={} flightUnlocked={} flightDistance={} mayFly={}",
                 data.strengthXp,
                 data.durabilityXp,
                 data.flightUnlocked,
@@ -407,7 +407,7 @@ public class InvincibleEvents {
                 player.getData(ModAttachments.PLAYER_DATA.get());
 
         InvincibleMod.LOGGER.info(
-                "[MCInvincible] Logout: strengthXp={} durabilityXp={} flightDistance={}",
+                "[InvincibleMod] Logout: strengthXp={} durabilityXp={} flightDistance={}",
                 data.strengthXp,
                 data.durabilityXp,
                 data.flightDistance

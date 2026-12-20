@@ -1,4 +1,4 @@
-package com.sarous.mcinvincible;
+package com.sarous.invinciblemod;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.nbt.CompoundTag;

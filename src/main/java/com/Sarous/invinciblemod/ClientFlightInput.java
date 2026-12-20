@@ -1,5 +1,5 @@
 
-package com.sarous.mcinvincible;
+package com.sarous.invinciblemod;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;

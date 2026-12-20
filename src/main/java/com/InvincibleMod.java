@@ -1,4 +1,4 @@
-package com.sarous.mcinvincible;
+package com.sarous.invinciblemod;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.resources.ResourceLocation;
@@ -10,7 +10,7 @@ import org.slf4j.Logger;
 
 @Mod(InvincibleMod.MODID)
 public class InvincibleMod {
-    public static final String MODID = "mc_invincible";
+    public static final String MODID = "invincible";
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public static final ResourceLocation STRENGTH_MODIFIER_ID =

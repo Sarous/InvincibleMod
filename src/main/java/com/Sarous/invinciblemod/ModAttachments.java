@@ -1,4 +1,4 @@
-package com.sarous.mcinvincible;
+package com.sarous.invinciblemod;
 
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
