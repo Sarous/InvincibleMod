@@ -15,7 +15,6 @@ import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 @EventBusSubscriber(modid = InvincibleMod.MODID, value = Dist.CLIENT)
 public class ClientFlightInput {
 
-    private static final double DRAG = 0.91;
     private static final float ACCEL = 0.02f;
     private static final float DECAY = 0.90f;
 
@@ -41,7 +40,7 @@ public class ClientFlightInput {
     }
 
     @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
+    public static void onClientTick(ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
 
@@ -70,7 +69,7 @@ public class ClientFlightInput {
         InvinciblePlayerData data =
                 player.getData(ModAttachments.PLAYER_DATA.get());
 
-        // Formula returns maximum speed in blocks per second.
+        // Maximum speed in blocks per second.
         double skillMaximumSpeed = data.getFlightVelocityMaximum();
 
         // Convert blocks per second into blocks per tick.
@@ -154,7 +153,12 @@ public class ClientFlightInput {
         // Vertical cap.
         dy = Math.max(-cap, Math.min(cap, dy));
 
+        // EXPERIMENT 003:
+        // Use standing dimensions instead of the shorter fall-flying pose.
+        // This tests whether pose dimensions cause the early ceiling collision.
+        player.setPose(Pose.STANDING);
+
+        // Let Minecraft handle collision resolution.
         player.setDeltaMovement(dx, dy, dz);
-        player.setPose(Pose.FALL_FLYING);
     }
 }
