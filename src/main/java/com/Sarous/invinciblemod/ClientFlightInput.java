@@ -1,9 +1,9 @@
+
 package com.sarous.invinciblemod;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -41,10 +41,14 @@ public class ClientFlightInput {
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Pre event) {
+
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
 
         if (player == null) return;
+
+        // Synchronize the flight pose before processing movement.
+        FlightPoseHandler.synchronizeForcedPose(player);
 
         if (!player.getAbilities().flying) {
             forwardSpeed = 0.0f;
@@ -158,10 +162,6 @@ public class ClientFlightInput {
         if (mc.options.keyJump.isDown()) {
             dy -= player.getAbilities().getFlyingSpeed() * 3.0;
         }
-
-        // EXPERIMENT 003:
-        // Use standing dimensions instead of the shorter fall-flying pose.
-        player.setPose(Pose.STANDING);
 
         // Let Minecraft handle collision resolution.
         player.setDeltaMovement(dx, dy, dz);

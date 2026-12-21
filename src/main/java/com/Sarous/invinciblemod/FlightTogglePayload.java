@@ -69,6 +69,9 @@ public record FlightTogglePayload() implements CustomPacketPayload {
 
             abilities.flying = newState;
 
+            // Apply or release the forced flight pose.
+            FlightPoseHandler.synchronizeForcedPose(player);
+
             player.onUpdateAbilities();
         });
     }
