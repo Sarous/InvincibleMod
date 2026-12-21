@@ -55,6 +55,16 @@ public record FlightTogglePayload() implements CustomPacketPayload {
             var abilities = player.getAbilities();
 
             boolean previousState = abilities.flying;
+
+            // Allow flight to be turned off at any time.
+            // Only require stamina when turning flight on.
+            if (!previousState && data.stamina <= 0.0f) {
+                InvincibleMod.LOGGER.info(
+                        "[InvincibleMod] Flight toggle rejected: stamina depleted"
+                );
+                return;
+            }
+
             boolean newState = !previousState;
 
             abilities.flying = newState;
@@ -62,9 +72,10 @@ public record FlightTogglePayload() implements CustomPacketPayload {
             player.onUpdateAbilities();
 
             InvincibleMod.LOGGER.info(
-                    "[InvincibleMod] Flight toggle: {} -> {}, mayFly={}, onGround={}",
+                    "[InvincibleMod] Flight toggle: {} -> {}, stamina={}, mayFly={}, onGround={}",
                     previousState ? "ON" : "OFF",
                     newState ? "ON" : "OFF",
+                    data.stamina,
                     ((IPlayerExtension) player).mayFly(),
                     player.onGround()
             );

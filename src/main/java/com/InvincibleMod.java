@@ -18,6 +18,10 @@ public class InvincibleMod {
 
     public InvincibleMod(IEventBus modEventBus, ModContainer modContainer) {
         ModAttachments.ATTACHMENT_TYPES.register(modEventBus);
+
+        // Register network payloads
+        modEventBus.addListener(Network::register);
+
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         modContainer.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
     }

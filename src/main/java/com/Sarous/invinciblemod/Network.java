@@ -23,5 +23,35 @@ public class Network {
         InvincibleMod.LOGGER.info(
                 "[InvincibleMod] FlightTogglePayload registered"
         );
+
+        registrar.playToClient(
+                StrengthSyncPayload.TYPE,
+                StrengthSyncPayload.STREAM_CODEC,
+                StrengthSyncPayload::handle
+        );
+
+        InvincibleMod.LOGGER.info(
+                "[InvincibleMod] StrengthSyncPayload registered"
+        );
+
+        registrar.playToClient(
+                FlightDistanceSyncPayload.TYPE,
+                FlightDistanceSyncPayload.STREAM_CODEC,
+                FlightDistanceSyncPayload::handle
+        );
+
+        InvincibleMod.LOGGER.info(
+                "[InvincibleMod] FlightDistanceSyncPayload registered"
+        );
+
+        registrar.playToClient(
+                StaminaSyncPayload.TYPE,
+                StaminaSyncPayload.STREAM_CODEC,
+                StaminaSyncPayload::handle
+        );
+
+        InvincibleMod.LOGGER.info(
+                "[InvincibleMod] StaminaSyncPayload registered"
+        );
     }
 }

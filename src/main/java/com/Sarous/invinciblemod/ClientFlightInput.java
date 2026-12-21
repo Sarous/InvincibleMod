@@ -33,6 +33,7 @@ public class ClientFlightInput {
         if (!player.getAbilities().flying) return;
 
         Input input = event.getInput();
+
         input.up = false;
         input.down = false;
         input.forwardImpulse = 0.0f;
@@ -43,6 +44,7 @@ public class ClientFlightInput {
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
+
         if (player == null) return;
 
         if (!player.getAbilities().flying) {
@@ -54,48 +56,76 @@ public class ClientFlightInput {
             return;
         }
 
-        // Toggle flight sprint on sprint key press
+        // Toggle flight sprint on sprint key press.
         boolean sprintKeyDown = mc.options.keySprint.isDown();
         boolean sprintKeyPressed = sprintKeyDown && !wasSprintKeyDown;
+
         wasSprintKeyDown = sprintKeyDown;
 
         if (sprintKeyPressed) {
             flightSprintEnabled = !flightSprintEnabled;
         }
 
-        // Skill-derived hard cap
-        double maxSpeed = player.getAbilities().getFlyingSpeed() / (1.0 - DRAG);
-        float maxSpeedF = (float) maxSpeed;
+        // Get synchronized flight progression data.
+        InvinciblePlayerData data =
+                player.getData(ModAttachments.PLAYER_DATA.get());
 
-        // Select the soft cap for the current flight mode
+        // Formula returns maximum speed in blocks per second.
+        double skillMaximumSpeed = data.getFlightVelocityMaximum();
+
+        // Convert blocks per second into blocks per tick.
+        float maxSpeed = (float) (skillMaximumSpeed / 20.0);
+
+        // Select the soft cap for the current flight mode.
         double configuredCap = flightSprintEnabled
                 ? ClientConfig.SPRINT_CAP.get()
                 : ClientConfig.WALK_CAP.get();
 
-        // Negative values disable the soft cap
+        // Negative values disable the soft cap.
         float cap = configuredCap < 0
-                ? maxSpeedF
-                : Math.min((float) (configuredCap / 20.0), maxSpeedF);
+                ? maxSpeed
+                : Math.min((float) (configuredCap / 20.0), maxSpeed);
 
-        // Forward throttle (W/S)
-        if (mc.options.keyUp.isDown()) forwardSpeed += ACCEL;
-        else if (mc.options.keyDown.isDown()) forwardSpeed -= ACCEL;
-        else forwardSpeed *= DECAY;
-        if (Math.abs(forwardSpeed) < 0.001f) forwardSpeed = 0.0f;
+        // Forward throttle (W/S).
+        if (mc.options.keyUp.isDown()) {
+            forwardSpeed += ACCEL;
+        } else if (mc.options.keyDown.isDown()) {
+            forwardSpeed -= ACCEL;
+        } else {
+            forwardSpeed *= DECAY;
+        }
 
-        // Strafe throttle (D/A)
-        if (mc.options.keyRight.isDown()) strafeSpeed += ACCEL;
-        else if (mc.options.keyLeft.isDown()) strafeSpeed -= ACCEL;
-        else strafeSpeed *= DECAY;
-        if (Math.abs(strafeSpeed) < 0.001f) strafeSpeed = 0.0f;
+        if (Math.abs(forwardSpeed) < 0.001f) {
+            forwardSpeed = 0.0f;
+        }
 
-        // Vertical throttle (Space/Shift)
-        if (mc.options.keyJump.isDown()) verticalSpeed += ACCEL;
-        else if (mc.options.keyShift.isDown()) verticalSpeed -= ACCEL;
-        else verticalSpeed *= DECAY;
-        if (Math.abs(verticalSpeed) < 0.001f) verticalSpeed = 0.0f;
+        // Strafe throttle (D/A).
+        if (mc.options.keyRight.isDown()) {
+            strafeSpeed += ACCEL;
+        } else if (mc.options.keyLeft.isDown()) {
+            strafeSpeed -= ACCEL;
+        } else {
+            strafeSpeed *= DECAY;
+        }
 
-        // Apply per-axis speed limits
+        if (Math.abs(strafeSpeed) < 0.001f) {
+            strafeSpeed = 0.0f;
+        }
+
+        // Vertical throttle (Space/Shift).
+        if (mc.options.keyJump.isDown()) {
+            verticalSpeed += ACCEL;
+        } else if (mc.options.keyShift.isDown()) {
+            verticalSpeed -= ACCEL;
+        } else {
+            verticalSpeed *= DECAY;
+        }
+
+        if (Math.abs(verticalSpeed) < 0.001f) {
+            verticalSpeed = 0.0f;
+        }
+
+        // Apply per-axis speed limits.
         forwardSpeed = Math.max(-cap, Math.min(cap, forwardSpeed));
         strafeSpeed = Math.max(-cap, Math.min(cap, strafeSpeed));
         verticalSpeed = Math.max(-cap, Math.min(cap, verticalSpeed));
@@ -103,6 +133,7 @@ public class ClientFlightInput {
         Vec3 look = player.getLookAngle();
 
         double yawRad = Math.toRadians(player.getYRot());
+
         double rightX = -Math.cos(yawRad);
         double rightZ = -Math.sin(yawRad);
 
@@ -110,15 +141,17 @@ public class ClientFlightInput {
         double dz = look.z * forwardSpeed + rightZ * strafeSpeed;
         double dy = look.y * forwardSpeed + verticalSpeed;
 
-        // Horizontal magnitude cap
+        // Horizontal magnitude cap.
         double hm = Math.sqrt(dx * dx + dz * dz);
+
         if (hm > cap && hm > 1e-6) {
-            double s = cap / hm;
-            dx *= s;
-            dz *= s;
+            double scale = cap / hm;
+
+            dx *= scale;
+            dz *= scale;
         }
 
-        // Vertical cap
+        // Vertical cap.
         dy = Math.max(-cap, Math.min(cap, dy));
 
         player.setDeltaMovement(dx, dy, dz);

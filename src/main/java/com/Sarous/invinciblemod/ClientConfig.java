@@ -16,7 +16,7 @@ public class ClientConfig {
     public static final ModConfigSpec.DoubleValue SPRINT_CAP =
             BUILDER
                     .comment("High-speed flight cap, in blocks per second. Applies independently to mouseward/anti-mouseward movement, left/right strafing, and world-vertical movement when sprint flight is toggled. Does not override your Flight Speed skill hard cap. Set to -1 to disable the cap. Default: 100. Allowed values: -1 or 0.1 to 100.0.")
-                    .defineInRange("sprintCap", -1.0, -1.0, 100.0);
+                    .defineInRange("sprintCap", 100.0, -1.0, 100.0);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 }

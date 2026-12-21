@@ -1,5 +1,7 @@
+
 package com.sarous.invinciblemod;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -23,6 +25,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -31,17 +34,21 @@ import java.util.UUID;
 @EventBusSubscriber(modid = InvincibleMod.MODID, bus = EventBusSubscriber.Bus.GAME)
 public class InvincibleEvents {
 
+    private static final double TICKS_PER_SECOND = 20.0;
+
     private static final ResourceLocation FLIGHT_MODIFIER_ID =
             ResourceLocation.fromNamespaceAndPath(
                     InvincibleMod.MODID,
                     "flight_unlock"
             );
 
-    // Fall damage restoration: mayfly suppresses vanilla fall damage,
-    // so we track fall distance manually and re-apply on landing
-    // when the player was not flying.
+    // Fall damage restoration
     private static final Map<UUID, Double> LAST_FALL_DISTANCE = new HashMap<>();
     private static final Map<UUID, Boolean> WAS_FLYING_LAST_TICK = new HashMap<>();
+
+    // Stamina diagnostics
+    private static final Map<UUID, Integer> STAMINA_DIAGNOSTIC_TICKS =
+            new HashMap<>();
 
     // ===== Flight permission =====
 
@@ -71,6 +78,30 @@ public class InvincibleEvents {
         }
     }
 
+    // ===== Strength synchronization =====
+
+    private static void syncStrengthData(ServerPlayer player) {
+        InvinciblePlayerData data =
+                player.getData(ModAttachments.PLAYER_DATA.get());
+
+        PacketDistributor.sendToPlayer(
+                player,
+                new StrengthSyncPayload(data.strengthXp)
+        );
+    }
+
+    // ===== Flight progression synchronization =====
+
+    private static void syncFlightDistance(ServerPlayer player) {
+        InvinciblePlayerData data =
+                player.getData(ModAttachments.PLAYER_DATA.get());
+
+        PacketDistributor.sendToPlayer(
+                player,
+                new FlightDistanceSyncPayload(data.flightDistance)
+        );
+    }
+
     // ===== Durability: deprivation damage exclusion =====
 
     private static boolean isDeprivationDamage(
@@ -81,7 +112,7 @@ public class InvincibleEvents {
                 || source.is(DamageTypes.IN_WALL);
     }
 
-    // ===== Durability: net HP lost, tick-based =====
+    // ===== Player tick =====
 
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
@@ -90,6 +121,8 @@ public class InvincibleEvents {
 
         InvinciblePlayerData data =
                 player.getData(ModAttachments.PLAYER_DATA.get());
+
+        // ===== Durability XP =====
 
         float current = player.getHealth();
         float delta = data.lastHealth - current;
@@ -102,7 +135,8 @@ public class InvincibleEvents {
 
         data.lastHealth = current;
 
-        // Flight unlock
+        // ===== Flight unlock =====
+
         if (!data.flightUnlocked
                 && (data.strengthXp > 0 || data.durabilityXp > 0)) {
 
@@ -117,10 +151,78 @@ public class InvincibleEvents {
             applyFlightPermission(player);
         }
 
-        // Flight distance tracking
+                // ===== Stamina regeneration and flight distance =====
+
         var abilities = player.getAbilities();
 
-        if (abilities.flying) {
+        float staminaBefore = data.stamina;
+        boolean wasFlying = abilities.flying;
+
+        // Regeneration always occurs, including during flight.
+        float staminaRegen =
+                InvinciblePlayerData.STAMINA_REGEN_PER_SECOND;
+
+        // Flight drain only applies while flying.
+        // Future per-block modifiers will be added to this baseline.
+        data.staminaDrainPerSecond = wasFlying
+                ? InvinciblePlayerData.BASE_FLIGHT_DRAIN_PER_SECOND
+                : 0.0f;
+
+        // Calculate net stamina change.
+        float staminaChange =
+                (staminaRegen - data.staminaDrainPerSecond)
+                        / (float) TICKS_PER_SECOND;
+
+        data.stamina = Math.max(
+                0.0f,
+                Math.min(
+                        InvinciblePlayerData.MAX_STAMINA,
+                        data.stamina + staminaChange
+                )
+        );
+
+        // Automatically disable flight when stamina is depleted.
+        if (wasFlying && data.stamina <= 0.0f) {
+            abilities.flying = false;
+            data.staminaDrainPerSecond = 0.0f;
+
+            player.onUpdateAbilities();
+
+            InvincibleMod.LOGGER.info(
+                    "[STAMINA] Flight disabled: stamina depleted for {}",
+                    player.getName().getString()
+            );
+        }
+
+        // Log stamina state approximately once per second.
+        int diagnosticTick = STAMINA_DIAGNOSTIC_TICKS.merge(
+                player.getUUID(),
+                1,
+                Integer::sum
+        );
+
+        if (diagnosticTick >= 20) {
+            STAMINA_DIAGNOSTIC_TICKS.put(player.getUUID(), 0);
+
+            InvincibleMod.LOGGER.info(
+                    "[STAMINA-REGEN] player={} uuid={} flying={} before={} after={} change={} regenPerSecond={} drainPerSecond={} max={}",
+                    player.getName().getString(),
+                    player.getUUID(),
+                    wasFlying,
+                    staminaBefore,
+                    data.stamina,
+                    staminaChange,
+                    staminaRegen,
+                    wasFlying
+                            ? InvinciblePlayerData.BASE_FLIGHT_DRAIN_PER_SECOND
+                            : 0.0f,
+                    InvinciblePlayerData.MAX_STAMINA
+            );
+        }
+
+        // Only count distance when stamina actually decreases.
+        if (wasFlying && data.stamina < staminaBefore) {
+
             double moved = player.position().distanceTo(
                     new net.minecraft.world.phys.Vec3(
                             player.xOld,
@@ -129,12 +231,15 @@ public class InvincibleEvents {
                     )
             );
 
-            if (moved > 0) {
+            if (moved > 0.0) {
                 data.flightDistance += moved;
+                syncFlightDistance(player);
             }
         }
 
-        // Fall damage restoration (mayfly suppresses vanilla fall damage)
+
+        // ===== Fall damage restoration =====
+
         if (data.flightUnlocked) {
             boolean flying = abilities.flying;
             double fall = player.fallDistance;
@@ -146,7 +251,9 @@ public class InvincibleEvents {
             if (prevFall != null && prevFall > 3.0 && onGround
                     && !Boolean.TRUE.equals(prevFlying)
                     && player.level().getGameRules().getBoolean(GameRules.RULE_FALL_DAMAGE)) {
+
                 float damage = (float) (prevFall - 3.0);
+
                 if (damage > 0.0f) {
                     player.hurt(player.damageSources().fall(), damage);
                 }
@@ -157,7 +264,7 @@ public class InvincibleEvents {
         }
     }
 
-    // ===== Durability: derived soak (non-deprivation only) =====
+    // ===== Durability: derived soak =====
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLivingDamagePre(LivingDamageEvent.Pre event) {
@@ -273,6 +380,7 @@ public class InvincibleEvents {
         data.strengthXp += xp;
 
         applyStrengthAttribute(player);
+        syncStrengthData(player);
     }
 
     // ===== Strength: derived bonus, applied to attribute =====
@@ -297,50 +405,98 @@ public class InvincibleEvents {
         ));
     }
 
-    // ===== Strength: punch-mining harvest override =====
+    // ===== Strength: punch mining =====
+
+    private static double getStrengthBonus(Player player) {
+        InvinciblePlayerData data =
+                player.getData(ModAttachments.PLAYER_DATA.get());
+
+        double conversion = Config.STRENGTH_XP_PER_BONUS.get();
+
+        if (conversion <= 0.0) return 0.0;
+
+        return Math.max(0.0, data.strengthXp / conversion);
+    }
+
+    private static int getPunchMiningTier(Player player) {
+        double punchDamage = 1.0 + getStrengthBonus(player);
+
+        if (punchDamage >= 7.0) return 4;
+        if (punchDamage >= 6.0) return 3;
+        if (punchDamage >= 5.0) return 2;
+        if (punchDamage >= 4.0) return 1;
+        if (punchDamage >= 3.0) return 0;
+
+        return -1;
+    }
+
+    private static int getRequiredMiningTier(BlockState state) {
+        if (state.is(BlockTags.NEEDS_DIAMOND_TOOL)) return 3;
+        if (state.is(BlockTags.NEEDS_IRON_TOOL)) return 2;
+        if (state.is(BlockTags.NEEDS_STONE_TOOL)) return 1;
+
+        if (state.requiresCorrectToolForDrops()) return 0;
+
+        return -1;
+    }
 
     @SubscribeEvent
     public static void onHarvestCheck(PlayerEvent.HarvestCheck event) {
         Player player = event.getEntity();
 
         if (!player.getMainHandItem().isEmpty()) return;
-
-        double bonus = getStrengthBonus(player);
-
-        int effectiveLevel = (int) Math.floor(1.0 + bonus) - 2;
-
-        if (effectiveLevel < 0) return;
+        if (player.isCreative() || player.isSpectator()) return;
 
         BlockState state = event.getTargetBlock();
 
-        int requiredLevel = 0;
+        int requiredTier = getRequiredMiningTier(state);
 
-        if (state.is(BlockTags.NEEDS_DIAMOND_TOOL)) {
-            requiredLevel = 3;
-        } else if (state.is(BlockTags.NEEDS_IRON_TOOL)) {
-            requiredLevel = 2;
-        } else if (state.is(BlockTags.NEEDS_STONE_TOOL)) {
-            requiredLevel = 1;
-        }
+        if (requiredTier < 0) return;
 
-        if (effectiveLevel >= requiredLevel) {
+        int punchTier = getPunchMiningTier(player);
+
+        if (punchTier >= requiredTier) {
             event.setCanHarvest(true);
         }
     }
 
-    private static double getStrengthBonus(Player player) {
-        if (!(player instanceof ServerPlayer sp)) {
-            var attr = player.getAttribute(Attributes.ATTACK_DAMAGE);
+    @SubscribeEvent(priority = EventPriority.NORMAL)
+    public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
+        Player player = event.getEntity();
 
-            if (attr == null) return 0.0;
+        if (!player.getMainHandItem().isEmpty()) return;
+        if (player.isCreative() || player.isSpectator()) return;
 
-            return attr.getValue() - 1.0;
-        }
+        double strengthBonus = getStrengthBonus(player);
 
-        InvinciblePlayerData data =
-                sp.getData(ModAttachments.PLAYER_DATA.get());
+        if (strengthBonus <= 0.0) return;
 
-        return data.strengthXp / Config.STRENGTH_XP_PER_BONUS.get();
+        BlockState state = event.getState();
+
+        float destroySpeed = state.getDestroySpeed(
+                player.level(),
+                event.getPosition().orElse(BlockPos.ZERO)
+        );
+
+        if (destroySpeed < 0.0f) return;
+
+        double relativeMultiplier =
+                Config.STRENGTH_MINING_BLOCK_MULTIPLIER.get();
+
+        double relativeCap = destroySpeed * relativeMultiplier;
+
+        double appliedBonus = Math.min(
+                strengthBonus,
+                relativeCap
+        );
+
+        if (appliedBonus <= 0.0) return;
+
+        float originalSpeed = event.getNewSpeed();
+
+        event.setNewSpeed(
+                (float) (originalSpeed + appliedBonus)
+        );
     }
 
     // ===== Lifecycle =====
@@ -358,6 +514,8 @@ public class InvincibleEvents {
         AIR_DEBT.remove(player.getUUID());
 
         applyStrengthAttribute(player);
+        syncStrengthData(player);
+        syncFlightDistance(player);
 
         if (data.flightUnlocked) {
             applyFlightPermission(player);
@@ -389,6 +547,8 @@ public class InvincibleEvents {
         WAS_FLYING_LAST_TICK.remove(player.getUUID());
 
         applyStrengthAttribute(player);
+        syncStrengthData(player);
+        syncFlightDistance(player);
 
         if (data.flightUnlocked) {
             applyFlightPermission(player);
@@ -402,6 +562,7 @@ public class InvincibleEvents {
         AIR_DEBT.remove(player.getUUID());
         LAST_FALL_DISTANCE.remove(player.getUUID());
         WAS_FLYING_LAST_TICK.remove(player.getUUID());
+        STAMINA_DIAGNOSTIC_TICKS.remove(player.getUUID());
 
         InvinciblePlayerData data =
                 player.getData(ModAttachments.PLAYER_DATA.get());
