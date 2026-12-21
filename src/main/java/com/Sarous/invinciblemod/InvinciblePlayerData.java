@@ -11,6 +11,9 @@ public class InvinciblePlayerData {
     // Distance flown while stamina is actually decreasing.
     public double flightDistance = 0.0;
 
+    // Fractional endurance-training time accumulated while stamina decreases.
+    public double flightTime = 0.0;
+
     public boolean flightUnlocked = false;
 
     public StrengthTier strengthTier = StrengthTier.FULL;
@@ -31,7 +34,7 @@ public class InvinciblePlayerData {
 
     public float stamina = MAX_STAMINA;
 
-    // Current total flight drain, including future modifiers.
+    // Current total flight drain, including speed and soak.
     // Not persisted.
     public float staminaDrainPerSecond = 0.0f;
 
@@ -52,13 +55,11 @@ public class InvinciblePlayerData {
                     InvinciblePlayerData::toNbt
             );
 
-    /**
-     * Calculates maximum flight velocity from qualifying flight distance.
-     */
+    // Biological maximum flight velocity derived from qualifying flight distance.
     public double getFlightVelocityMaximum() {
         double distance = Math.max(0.0, flightDistance);
 
-        return (100.0 * distance) / (20000.0 + distance) + 1.0;
+        return (69.0 * distance) / (116000.0 + distance) + 1.0;
     }
 
     public CompoundTag toNbt() {
@@ -68,8 +69,8 @@ public class InvinciblePlayerData {
         tag.putDouble("durability_xp", durabilityXp);
         tag.putDouble("regen_progress", regenProgress);
 
-        // New key: only qualifying flight distance is stored here.
         tag.putDouble("qualifying_flight_distance", flightDistance);
+        tag.putDouble("qualifying_flight_time", flightTime);
 
         tag.putBoolean("flight_unlocked", flightUnlocked);
         tag.putString("strength_tier", strengthTier.name());
@@ -83,7 +84,6 @@ public class InvinciblePlayerData {
         tag.putFloat("stamina", stamina);
         tag.putFloat("last_health", lastHealth);
 
-        // staminaDrainPerSecond and lastDamageWasDeprivation are transient.
         return tag;
     }
 
@@ -94,10 +94,8 @@ public class InvinciblePlayerData {
         data.durabilityXp = tag.getDouble("durability_xp");
         data.regenProgress = tag.getDouble("regen_progress");
 
-        // Old "flight_distance" data is intentionally not imported.
-        // This prevents previously accumulated unqualified distance
-        // from counting toward the new flight progression.
         data.flightDistance = tag.getDouble("qualifying_flight_distance");
+        data.flightTime = tag.getDouble("qualifying_flight_time");
 
         data.flightUnlocked = tag.getBoolean("flight_unlocked");
 
@@ -127,7 +125,6 @@ public class InvinciblePlayerData {
 
         data.lastHealth = tag.getFloat("last_health");
 
-        // Transient values reset when the data is loaded.
         data.staminaDrainPerSecond = 0.0f;
         data.lastDamageWasDeprivation = false;
 

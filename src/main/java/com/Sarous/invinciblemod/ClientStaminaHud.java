@@ -24,14 +24,14 @@ public class ClientStaminaHud {
 
     private static final ResourceLocation HEART_FULL =
             ResourceLocation.fromNamespaceAndPath(
-                    "minecraft",
-                    "hud/heart/full"
+                    InvincibleMod.MODID,
+                    "hud/heart/bluefull"
             );
 
     private static final ResourceLocation HEART_HALF =
             ResourceLocation.fromNamespaceAndPath(
-                    "minecraft",
-                    "hud/heart/half"
+                    InvincibleMod.MODID,
+                    "hud/heart/bluehalf"
             );
 
     private static final int HEART_COUNT = 10;
@@ -42,6 +42,7 @@ public class ClientStaminaHud {
 
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post event) {
+
         Minecraft minecraft = Minecraft.getInstance();
 
         if (minecraft.player == null) return;
@@ -65,6 +66,8 @@ public class ClientStaminaHud {
                 )
         );
 
+        // ===== Diagnostics =====
+
         diagnosticFrames++;
 
         if (diagnosticFrames >= 60) {
@@ -79,6 +82,8 @@ public class ClientStaminaHud {
             );
         }
 
+        // ===== HUD positioning =====
+
         GuiGraphics graphics = event.getGuiGraphics();
 
         int screenWidth =
@@ -90,9 +95,13 @@ public class ClientStaminaHud {
         int startX = screenWidth / 2 - 91;
         int y = screenHeight - 59;
 
+        // ===== Draw stamina hearts =====
+
         for (int i = 0; i < HEART_COUNT; i++) {
+
             int x = startX + i * HEART_SPACING;
 
+            // Draw empty heart container.
             graphics.blitSprite(
                     HEART_CONTAINER,
                     x,
@@ -101,9 +110,12 @@ public class ClientStaminaHud {
                     HEART_SIZE
             );
 
+            // Determine stamina represented by this heart.
             float heartStamina = stamina - (i * 10.0f);
 
+            // Draw full or half blue heart.
             if (heartStamina >= 10.0f) {
+
                 graphics.blitSprite(
                         HEART_FULL,
                         x,
@@ -111,7 +123,9 @@ public class ClientStaminaHud {
                         HEART_SIZE,
                         HEART_SIZE
                 );
+
             } else if (heartStamina >= 5.0f) {
+
                 graphics.blitSprite(
                         HEART_HALF,
                         x,

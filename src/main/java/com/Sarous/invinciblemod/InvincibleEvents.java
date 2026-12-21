@@ -42,11 +42,9 @@ public class InvincibleEvents {
                     "flight_unlock"
             );
 
-    // Fall damage restoration
     private static final Map<UUID, Double> LAST_FALL_DISTANCE = new HashMap<>();
     private static final Map<UUID, Boolean> WAS_FLYING_LAST_TICK = new HashMap<>();
 
-    // Stamina diagnostics
     private static final Map<UUID, Integer> STAMINA_DIAGNOSTIC_TICKS =
             new HashMap<>();
 
@@ -151,27 +149,50 @@ public class InvincibleEvents {
             applyFlightPermission(player);
         }
 
-                // ===== Stamina regeneration and flight distance =====
+        // ===== Stamina, soak, and training =====
 
         var abilities = player.getAbilities();
 
         float staminaBefore = data.stamina;
         boolean wasFlying = abilities.flying;
 
-        // Regeneration always occurs, including during flight.
-        float staminaRegen =
-                InvinciblePlayerData.STAMINA_REGEN_PER_SECOND;
+        // Per-tick displacement.
+        double movedThisTick = player.position().distanceTo(
+                new net.minecraft.world.phys.Vec3(
+                        player.xOld,
+                        player.yOld,
+                        player.zOld
+                )
+        );
 
-        // Flight drain only applies while flying.
-        // Future per-block modifiers will be added to this baseline.
-        data.staminaDrainPerSecond = wasFlying
-                ? InvinciblePlayerData.BASE_FLIGHT_DRAIN_PER_SECOND
+        // Current speed in blocks/second.
+        double speedBlocksPerSec = movedThisTick * TICKS_PER_SECOND;
+
+        // Stamina soak from qualifying flight distance.
+        double distance = Math.max(0.0, data.flightDistance);
+        double scale = Config.FLIGHT_SOAK_DISTANCE_SCALE.get();
+
+        double soak = (75.0 * distance) / (scale + distance);
+
+        // Effective drain: (5 + speed) - soak, clamped at 0.
+        float effectiveDrain = wasFlying
+                ? (float) Math.max(
+                        0.0,
+                        (InvinciblePlayerData.BASE_FLIGHT_DRAIN_PER_SECOND
+                                + speedBlocksPerSec) - soak
+                )
                 : 0.0f;
 
-        // Calculate net stamina change.
+        data.staminaDrainPerSecond = effectiveDrain;
+
+        // Regen; zero when starving.
+        float staminaRegen = player.getFoodData().getFoodLevel() <= 0
+                ? 0.0f
+                : InvinciblePlayerData.STAMINA_REGEN_PER_SECOND;
+
+        // Per-tick stamina change.
         float staminaChange =
-                (staminaRegen - data.staminaDrainPerSecond)
-                        / (float) TICKS_PER_SECOND;
+                (staminaRegen - effectiveDrain) / (float) TICKS_PER_SECOND;
 
         data.stamina = Math.max(
                 0.0f,
@@ -194,7 +215,7 @@ public class InvincibleEvents {
             );
         }
 
-        // Log stamina state approximately once per second.
+        // Periodic diagnostic (once per second).
         int diagnosticTick = STAMINA_DIAGNOSTIC_TICKS.merge(
                 player.getUUID(),
                 1,
@@ -205,38 +226,48 @@ public class InvincibleEvents {
             STAMINA_DIAGNOSTIC_TICKS.put(player.getUUID(), 0);
 
             InvincibleMod.LOGGER.info(
-                    "[STAMINA-REGEN] player={} uuid={} flying={} before={} after={} change={} regenPerSecond={} drainPerSecond={} max={}",
+                    "[STAMINA-REGEN] player={} flying={} before={} after={} change={} regen={} drain={} speed={} soak={} max={}",
                     player.getName().getString(),
-                    player.getUUID(),
                     wasFlying,
                     staminaBefore,
                     data.stamina,
                     staminaChange,
                     staminaRegen,
-                    wasFlying
-                            ? InvinciblePlayerData.BASE_FLIGHT_DRAIN_PER_SECOND
-                            : 0.0f,
+                    effectiveDrain,
+                    speedBlocksPerSec,
+                    soak,
                     InvinciblePlayerData.MAX_STAMINA
             );
         }
 
-        // Only count distance when stamina actually decreases.
+        // ===== Training: fractional distance + averaged endurance time =====
+
         if (wasFlying && data.stamina < staminaBefore) {
 
-            double moved = player.position().distanceTo(
-                    new net.minecraft.world.phys.Vec3(
-                            player.xOld,
-                            player.yOld,
-                            player.zOld
-                    )
-            );
+            // Maximum possible drain at the current biological flight speed maximum.
+            double maxFlightDrain =
+                    InvinciblePlayerData.BASE_FLIGHT_DRAIN_PER_SECOND
+                            + data.getFlightVelocityMaximum();
 
-            if (moved > 0.0) {
-                data.flightDistance += moved;
+            // Fractional valuation based on actual stamina expenditure.
+            double trainingFraction = maxFlightDrain > 0.0
+                    ? Math.min(1.0, effectiveDrain / maxFlightDrain)
+                    : 0.0;
+
+            // Flight time averages fractional expenditure with elapsed time.
+            double timeIncrement = 1.0 / TICKS_PER_SECOND;
+
+            data.flightTime +=
+                    (trainingFraction + timeIncrement) / 2.0;
+
+            // Flight distance uses fractional expenditure instead of raw displacement.
+            if (speedBlocksPerSec >= Config.FLIGHT_TRAINING_MIN_SPEED.get()
+                    && movedThisTick > 0.0) {
+
+                data.flightDistance += trainingFraction;
                 syncFlightDistance(player);
             }
         }
-
 
         // ===== Fall damage restoration =====
 
@@ -522,11 +553,12 @@ public class InvincibleEvents {
         }
 
         InvincibleMod.LOGGER.info(
-                "[InvincibleMod] Login: strengthXp={} durabilityXp={} flightUnlocked={} flightDistance={} mayFly={}",
+                "[InvincibleMod] Login: strengthXp={} durabilityXp={} flightUnlocked={} flightDistance={} flightTime={} mayFly={}",
                 data.strengthXp,
                 data.durabilityXp,
                 data.flightUnlocked,
                 data.flightDistance,
+                data.flightTime,
                 ((IPlayerExtension) player).mayFly()
         );
     }
@@ -553,25 +585,5 @@ public class InvincibleEvents {
         if (data.flightUnlocked) {
             applyFlightPermission(player);
         }
-    }
-
-    @SubscribeEvent
-    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-
-        AIR_DEBT.remove(player.getUUID());
-        LAST_FALL_DISTANCE.remove(player.getUUID());
-        WAS_FLYING_LAST_TICK.remove(player.getUUID());
-        STAMINA_DIAGNOSTIC_TICKS.remove(player.getUUID());
-
-        InvinciblePlayerData data =
-                player.getData(ModAttachments.PLAYER_DATA.get());
-
-        InvincibleMod.LOGGER.info(
-                "[InvincibleMod] Logout: strengthXp={} durabilityXp={} flightDistance={}",
-                data.strengthXp,
-                data.durabilityXp,
-                data.flightDistance
-        );
     }
 }

@@ -24,5 +24,25 @@ public class Config {
             .comment("Maximum Strength mining contribution relative to block destroy speed. Default: 10")
             .defineInRange("strengthMiningBlockMultiplier", 10.0, 0.0, 1000.0);
 
+    // ===== Flight training =====
+
+    public static final ModConfigSpec.DoubleValue FLIGHT_SOAK_DISTANCE_SCALE =
+            BUILDER
+                    .comment("Distance scaling factor for flight stamina soak. Lower = faster growth.")
+                    .defineInRange(
+                            "flightSoakDistanceScale",
+                            20000.0,
+                            1.0,
+                            10000000.0
+                    );
+
+    public static final ModConfigSpec.DoubleValue FLIGHT_TRAINING_MIN_SPEED = BUILDER
+            .comment("Minimum flight speed (blocks/second) required for distance-based flight training.")
+            .defineInRange("flightTrainingMinSpeed", 1.0, 0.0, 100.0);
+
+    public static final ModConfigSpec.DoubleValue FLIGHT_TRAINING_MAX_SPEED = BUILDER
+            .comment("Reference maximum flight speed (blocks/second) used to normalize endurance training.")
+            .defineInRange("flightTrainingMaxSpeed", 20.0, 0.1, 1000.0);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 }
