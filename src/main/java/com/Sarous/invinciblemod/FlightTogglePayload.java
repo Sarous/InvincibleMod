@@ -70,15 +70,6 @@ public record FlightTogglePayload() implements CustomPacketPayload {
             abilities.flying = newState;
 
             player.onUpdateAbilities();
-
-            InvincibleMod.LOGGER.info(
-                    "[InvincibleMod] Flight toggle: {} -> {}, stamina={}, mayFly={}, onGround={}",
-                    previousState ? "ON" : "OFF",
-                    newState ? "ON" : "OFF",
-                    data.stamina,
-                    ((IPlayerExtension) player).mayFly(),
-                    player.onGround()
-            );
         });
     }
 }

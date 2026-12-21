@@ -1,4 +1,3 @@
-
 package com.sarous.invinciblemod;
 
 import net.minecraft.client.Minecraft;
@@ -35,6 +34,7 @@ public class ClientFlightInput {
 
         input.up = false;
         input.down = false;
+        input.shiftKeyDown = false;
         input.forwardImpulse = 0.0f;
         input.leftImpulse = 0.0f;
     }
@@ -153,9 +153,14 @@ public class ClientFlightInput {
         // Vertical cap.
         dy = Math.max(-cap, Math.min(cap, dy));
 
+        // Cancel vanilla's additional upward creative-flight input.
+        // Keep the jump input intact so native flight toggling still works.
+        if (mc.options.keyJump.isDown()) {
+            dy -= player.getAbilities().getFlyingSpeed() * 3.0;
+        }
+
         // EXPERIMENT 003:
         // Use standing dimensions instead of the shorter fall-flying pose.
-        // This tests whether pose dimensions cause the early ceiling collision.
         player.setPose(Pose.STANDING);
 
         // Let Minecraft handle collision resolution.
