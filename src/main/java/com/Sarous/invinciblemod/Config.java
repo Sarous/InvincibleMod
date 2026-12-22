@@ -16,7 +16,7 @@ public class Config {
 
     public static final ModConfigSpec.DoubleValue STRENGTH_XP_PER_BONUS = BUILDER
             .comment("Strength XP required per 1.0 attack damage bonus. Higher = slower strength growth.")
-            .defineInRange("strengthXpPerBonus", 1.0, 1.0, 1000000.0);
+            .defineInRange("strengthXpPerBonus", 500.0, 1.0, 1000000.0);
 
     // ===== Strength mining =====
 
