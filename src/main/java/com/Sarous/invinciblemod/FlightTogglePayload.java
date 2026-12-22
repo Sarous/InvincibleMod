@@ -39,16 +39,10 @@ public record FlightTogglePayload() implements CustomPacketPayload {
                     player.getData(ModAttachments.PLAYER_DATA.get());
 
             if (!data.flightUnlocked) {
-                InvincibleMod.LOGGER.info(
-                        "[InvincibleMod] Flight toggle rejected: flight locked"
-                );
                 return;
             }
 
             if (!((IPlayerExtension) player).mayFly()) {
-                InvincibleMod.LOGGER.warn(
-                        "[InvincibleMod] Flight toggle rejected: mayFly() is false"
-                );
                 return;
             }
 
@@ -59,9 +53,6 @@ public record FlightTogglePayload() implements CustomPacketPayload {
             // Allow flight to be turned off at any time.
             // Only require stamina when turning flight on.
             if (!previousState && data.stamina <= 0.0f) {
-                InvincibleMod.LOGGER.info(
-                        "[InvincibleMod] Flight toggle rejected: stamina depleted"
-                );
                 return;
             }
 

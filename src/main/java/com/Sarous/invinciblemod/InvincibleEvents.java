@@ -55,10 +55,6 @@ public class InvincibleEvents {
                 player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
 
         if (attribute == null) {
-            InvincibleMod.LOGGER.error(
-                    "[InvincibleMod] CREATIVE_FLIGHT attribute unavailable for {}",
-                    player.getName().getString()
-            );
             return;
         }
 
@@ -68,11 +64,6 @@ public class InvincibleEvents {
                     1.0,
                     AttributeModifier.Operation.ADD_VALUE
             ));
-
-            InvincibleMod.LOGGER.info(
-                    "[InvincibleMod] Creative flight permission granted to {}",
-                    player.getName().getString()
-            );
         }
     }
 
@@ -139,10 +130,6 @@ public class InvincibleEvents {
                 && (data.strengthXp > 0 || data.durabilityXp > 0)) {
 
             data.flightUnlocked = true;
-
-            InvincibleMod.LOGGER.info(
-                    "[InvincibleMod] Flight unlocked"
-            );
         }
 
         if (data.flightUnlocked) {
@@ -208,11 +195,6 @@ public class InvincibleEvents {
             data.staminaDrainPerSecond = 0.0f;
 
             player.onUpdateAbilities();
-
-            InvincibleMod.LOGGER.info(
-                    "[STAMINA] Flight disabled: stamina depleted for {}",
-                    player.getName().getString()
-            );
         }
 
         // Periodic diagnostic (once per second).
@@ -221,24 +203,6 @@ public class InvincibleEvents {
                 1,
                 Integer::sum
         );
-
-        if (diagnosticTick >= 20) {
-            STAMINA_DIAGNOSTIC_TICKS.put(player.getUUID(), 0);
-
-            InvincibleMod.LOGGER.info(
-                    "[STAMINA-REGEN] player={} flying={} before={} after={} change={} regen={} drain={} speed={} soak={} max={}",
-                    player.getName().getString(),
-                    wasFlying,
-                    staminaBefore,
-                    data.stamina,
-                    staminaChange,
-                    staminaRegen,
-                    effectiveDrain,
-                    speedBlocksPerSec,
-                    soak,
-                    InvinciblePlayerData.MAX_STAMINA
-            );
-        }
 
         // ===== Training: fractional distance + averaged endurance time =====
 
@@ -551,16 +515,6 @@ public class InvincibleEvents {
         if (data.flightUnlocked) {
             applyFlightPermission(player);
         }
-
-        InvincibleMod.LOGGER.info(
-                "[InvincibleMod] Login: strengthXp={} durabilityXp={} flightUnlocked={} flightDistance={} flightTime={} mayFly={}",
-                data.strengthXp,
-                data.durabilityXp,
-                data.flightUnlocked,
-                data.flightDistance,
-                data.flightTime,
-                ((IPlayerExtension) player).mayFly()
-        );
     }
 
     @SubscribeEvent

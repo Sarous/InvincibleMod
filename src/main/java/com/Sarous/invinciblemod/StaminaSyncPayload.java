@@ -46,16 +46,6 @@ public record StaminaSyncPayload(float stamina)
             data.stamina = payload.stamina();
 
             receivedPacketCount++;
-
-            if (receivedPacketCount == 1
-                    || receivedPacketCount % 20 == 0) {
-                InvincibleMod.LOGGER.info(
-                        "[STAMINA-SYNC-CLIENT] received={} applied={} player={}",
-                        receivedPacketCount,
-                        data.stamina,
-                        context.player().getName().getString()
-                );
-            }
         });
     }
 }

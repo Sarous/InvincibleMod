@@ -39,22 +39,6 @@ public class StaminaSyncEvents {
         );
 
         LAST_SYNCED_STAMINA.put(player.getUUID(), stamina);
-
-        int packetCount = SYNC_PACKET_COUNTS.merge(
-                player.getUUID(),
-                1,
-                Integer::sum
-        );
-
-        if (!"tick".equals(reason) || packetCount % 20 == 0) {
-            InvincibleMod.LOGGER.info(
-                    "[STAMINA-SYNC-SERVER] sent player={} reason={} stamina={} packetCount={}",
-                    player.getName().getString(),
-                    reason,
-                    stamina,
-                    packetCount
-            );
-        }
     }
 
     @SubscribeEvent
@@ -99,17 +83,6 @@ public class StaminaSyncEvents {
                 1,
                 Integer::sum
         );
-
-        if (diagnosticTick >= 20) {
-            DIAGNOSTIC_TICKS.put(player.getUUID(), 0);
-
-            InvincibleMod.LOGGER.info(
-                    "[STAMINA-SYNC-CHECK] player={} current={} lastSent={}",
-                    player.getName().getString(),
-                    currentStamina,
-                    lastSynced
-            );
-        }
 
         if (lastSynced == null
                 || Float.floatToIntBits(currentStamina)

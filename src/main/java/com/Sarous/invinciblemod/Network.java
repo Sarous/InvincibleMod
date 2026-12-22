@@ -7,11 +7,6 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public class Network {
 
     public static void register(RegisterPayloadHandlersEvent event) {
-
-        InvincibleMod.LOGGER.info(
-                "[InvincibleMod] Network.register called"
-        );
-
         PayloadRegistrar registrar = event.registrar("1");
 
         registrar.playToServer(
@@ -20,18 +15,10 @@ public class Network {
                 FlightTogglePayload::handle
         );
 
-        InvincibleMod.LOGGER.info(
-                "[InvincibleMod] FlightTogglePayload registered"
-        );
-
         registrar.playToClient(
                 StrengthSyncPayload.TYPE,
                 StrengthSyncPayload.STREAM_CODEC,
                 StrengthSyncPayload::handle
-        );
-
-        InvincibleMod.LOGGER.info(
-                "[InvincibleMod] StrengthSyncPayload registered"
         );
 
         registrar.playToClient(
@@ -40,18 +27,10 @@ public class Network {
                 FlightDistanceSyncPayload::handle
         );
 
-        InvincibleMod.LOGGER.info(
-                "[InvincibleMod] FlightDistanceSyncPayload registered"
-        );
-
         registrar.playToClient(
                 StaminaSyncPayload.TYPE,
                 StaminaSyncPayload.STREAM_CODEC,
                 StaminaSyncPayload::handle
-        );
-
-        InvincibleMod.LOGGER.info(
-                "[InvincibleMod] StaminaSyncPayload registered"
         );
     }
 }

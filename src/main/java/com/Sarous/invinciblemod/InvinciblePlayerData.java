@@ -7,11 +7,7 @@ public class InvinciblePlayerData {
     public double strengthXp = 0.0;
     public double durabilityXp = 0.0;
     public double regenProgress = 0.0;
-
-    // Distance flown while stamina is actually decreasing.
     public double flightDistance = 0.0;
-
-    // Fractional endurance-training time accumulated while stamina decreases.
     public double flightTime = 0.0;
 
     public boolean flightUnlocked = false;
@@ -35,12 +31,11 @@ public class InvinciblePlayerData {
     public float stamina = MAX_STAMINA;
 
     // Current total flight drain, including speed and soak.
-    // Not persisted.
     public float staminaDrainPerSecond = 0.0f;
 
     public float lastHealth = 20.0f;
 
-    /** Transient flag: was the last damage tick a deprivation source? */
+    // Transient flag: was the last damage tick a deprivation source?
     public boolean lastDamageWasDeprivation = false;
 
     public enum StrengthTier {
@@ -59,7 +54,7 @@ public class InvinciblePlayerData {
     public double getFlightVelocityMaximum() {
         double distance = Math.max(0.0, flightDistance);
 
-        return (69.0 * distance) / (116000.0 + distance) + 1.0;
+        return (69.0 * distance) / (68000.0 + distance) + 1.0;
     }
 
     public CompoundTag toNbt() {

@@ -28,10 +28,10 @@ public class Config {
 
     public static final ModConfigSpec.DoubleValue FLIGHT_SOAK_DISTANCE_SCALE =
             BUILDER
-                    .comment("Distance scaling factor for flight stamina soak. Lower = faster growth.")
+                    .comment("Distance scaling factor for flight stamina soak. Lower = faster growth. Default: 15000")
                     .defineInRange(
                             "flightSoakDistanceScale",
-                            20000.0,
+                            15000.0,
                             1.0,
                             10000000.0
                     );

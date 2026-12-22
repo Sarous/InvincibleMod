@@ -70,18 +70,6 @@ public class ClientStaminaHud {
 
         diagnosticFrames++;
 
-        if (diagnosticFrames >= 60) {
-            diagnosticFrames = 0;
-
-            InvincibleMod.LOGGER.info(
-                    "[STAMINA-HUD] player={} raw={} displayed={} max={}",
-                    minecraft.player.getName().getString(),
-                    rawStamina,
-                    stamina,
-                    InvinciblePlayerData.MAX_STAMINA
-            );
-        }
-
         // ===== HUD positioning =====
 
         GuiGraphics graphics = event.getGuiGraphics();
