@@ -439,7 +439,6 @@ public class InvincibleEvents {
     public static void onHarvestCheck(PlayerEvent.HarvestCheck event) {
         Player player = event.getEntity();
 
-        if (!player.getMainHandItem().isEmpty()) return;
         if (player.isCreative() || player.isSpectator()) return;
 
         BlockState state = event.getTargetBlock();
@@ -459,7 +458,6 @@ public class InvincibleEvents {
     public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
         Player player = event.getEntity();
 
-        if (!player.getMainHandItem().isEmpty()) return;
         if (player.isCreative() || player.isSpectator()) return;
 
         double strengthBonus = getStrengthBonus(player);
