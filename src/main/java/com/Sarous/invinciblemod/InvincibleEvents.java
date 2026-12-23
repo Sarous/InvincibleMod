@@ -1,6 +1,7 @@
 
 package com.sarous.invinciblemod;
 
+import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,13 +20,13 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForgeMod;
-import net.neoforged.neoforge.common.extensions.IPlayerExtension;
 import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.slf4j.Logger;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -33,6 +34,8 @@ import java.util.UUID;
 
 @EventBusSubscriber(modid = InvincibleMod.MODID, bus = EventBusSubscriber.Bus.GAME)
 public class InvincibleEvents {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     private static final double TICKS_PER_SECOND = 20.0;
 
@@ -156,12 +159,16 @@ public class InvincibleEvents {
         double speedBlocksPerSec = movedThisTick * TICKS_PER_SECOND;
 
         // Stamina soak from qualifying flight distance.
-        double distance = Math.max(0.0, data.flightDistance);
+        double distance = Math.max(0.0, data.flightTime);
         double scale = Config.FLIGHT_SOAK_DISTANCE_SCALE.get();
-
-        double soak = (75.0 * distance) / (scale + distance);
+        double soak = (80.0 * distance) / (scale + distance);
 
         // Effective drain: (5 + speed) - soak, clamped at 0.
+        float baseDrain = wasFlying
+                ? (float) (InvinciblePlayerData.BASE_FLIGHT_DRAIN_PER_SECOND
+                        + speedBlocksPerSec)
+                : 0.0f;
+
         float effectiveDrain = wasFlying
                 ? (float) Math.max(
                         0.0,
@@ -189,7 +196,7 @@ public class InvincibleEvents {
                 )
         );
 
-        // Automatically disable flight when stamina is depleted.
+        // ===== Automatic flight shutdown =====
         if (wasFlying && data.stamina <= 0.0f) {
             abilities.flying = false;
             data.staminaDrainPerSecond = 0.0f;
@@ -221,12 +228,18 @@ public class InvincibleEvents {
             // Flight time averages fractional expenditure with elapsed time.
             double timeIncrement = 1.0 / TICKS_PER_SECOND;
 
+            double flightTimeBefore = data.flightTime;
+
             data.flightTime +=
                     (trainingFraction + timeIncrement) / 2.0;
 
             // Flight distance uses fractional expenditure instead of raw displacement.
-            if (speedBlocksPerSec >= Config.FLIGHT_TRAINING_MIN_SPEED.get()
+            double minimumSpeed = Config.FLIGHT_TRAINING_MIN_SPEED.get();
+
+            if (speedBlocksPerSec >= minimumSpeed
                     && movedThisTick > 0.0) {
+
+                double distanceBefore = data.flightDistance;
 
                 data.flightDistance += trainingFraction;
                 syncFlightDistance(player);

@@ -54,7 +54,7 @@ public class InvinciblePlayerData {
     public double getFlightVelocityMaximum() {
         double distance = Math.max(0.0, flightDistance);
 
-        return (69.0 * distance) / (6800.0 + distance) + 1.0;
+        return (74.75 * distance) / (6800.0 + distance) + 0.25;
     }
 
     public CompoundTag toNbt() {
