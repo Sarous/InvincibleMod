@@ -24,6 +24,7 @@ public class ClientFlightInput {
     // Sprint toggle (only when flying)
     private static boolean flightSprintEnabled = false;
     private static boolean wasSprintKeyDown = false;
+    private static boolean autoRunEnabled = false;
 
     @SubscribeEvent
     public static void onMovementInput(MovementInputUpdateEvent event) {
@@ -51,12 +52,29 @@ public class ClientFlightInput {
         FlightPoseHandler.synchronizeForcedPose(player);
 
         if (!player.getAbilities().flying) {
-            forwardSpeed = 0.0f;
-            strafeSpeed = 0.0f;
-            verticalSpeed = 0.0f;
-            flightSprintEnabled = false;
-            wasSprintKeyDown = false;
-            return;
+        autoRunEnabled = false;
+        forwardSpeed = 0.0f;
+        strafeSpeed = 0.0f;
+        verticalSpeed = 0.0f;
+        flightSprintEnabled = false;
+        wasSprintKeyDown = false;
+        return;
+        }
+
+        // Auto-run is only available while flying.
+        if (!player.getAbilities().flying) {
+            autoRunEnabled = false;
+        } else {
+            // Toggle auto-run while flying.
+            while (ClientFlightKeyMappings.AUTO_RUN.consumeClick()) {
+                autoRunEnabled = !autoRunEnabled;
+            }
+
+            // Manual forward/backward input cancels auto-run.
+            if (mc.options.keyUp.isDown()
+                    || mc.options.keyDown.isDown()) {
+                autoRunEnabled = false;
+            }
         }
 
         // Toggle flight sprint on sprint key press.
@@ -89,8 +107,11 @@ public class ClientFlightInput {
                 ? maxSpeed
                 : Math.min((float) (configuredCap / 20.0), maxSpeed);
 
-        // Forward throttle (W/S).
-        if (mc.options.keyUp.isDown()) {
+        // Forward throttle (W/S/Auto-run); Treat auto-run as a continuously held forward key.
+        boolean forwardInput =
+                mc.options.keyUp.isDown() || autoRunEnabled;
+
+        if (forwardInput) {
             forwardSpeed += ACCEL;
         } else if (mc.options.keyDown.isDown()) {
             forwardSpeed -= ACCEL;
