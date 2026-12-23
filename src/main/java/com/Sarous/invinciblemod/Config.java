@@ -28,10 +28,10 @@ public class Config {
 
     public static final ModConfigSpec.DoubleValue FLIGHT_SOAK_DISTANCE_SCALE =
             BUILDER
-                    .comment("Distance scaling factor for flight stamina soak. Lower = faster growth. Default: 15000")
+                    .comment("Distance scaling factor for flight stamina soak. Lower = faster growth. Default: 68000")
                     .defineInRange(
                             "flightSoakDistanceScale",
-                            15000.0,
+                            68000.0,
                             1.0,
                             10000000.0
                     );
@@ -39,10 +39,6 @@ public class Config {
     public static final ModConfigSpec.DoubleValue FLIGHT_TRAINING_MIN_SPEED = BUILDER
             .comment("Minimum flight speed (blocks/second) required for distance-based flight training.")
             .defineInRange("flightTrainingMinSpeed", 1.0, 0.0, 100.0);
-
-    public static final ModConfigSpec.DoubleValue FLIGHT_TRAINING_MAX_SPEED = BUILDER
-            .comment("Reference maximum flight speed (blocks/second) used to normalize endurance training.")
-            .defineInRange("flightTrainingMaxSpeed", 20.0, 0.1, 1000.0);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 }
