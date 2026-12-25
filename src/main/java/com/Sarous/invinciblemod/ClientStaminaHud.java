@@ -80,8 +80,8 @@ public class ClientStaminaHud {
         int screenHeight =
                 minecraft.getWindow().getGuiScaledHeight();
 
-        int startX = screenWidth / 2 - 91;
-        int y = screenHeight - 59;
+        int startX = screenWidth / 2 - 91 - (HEART_COUNT * HEART_SPACING) - 4;
+        int y = screenHeight - 39;
 
         // ===== Draw stamina hearts =====
 
