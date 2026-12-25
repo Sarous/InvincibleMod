@@ -1,4 +1,3 @@
-
 package com.sarous.invinciblemod;
 
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -13,6 +12,12 @@ public class Network {
                 FlightTogglePayload.TYPE,
                 FlightTogglePayload.STREAM_CODEC,
                 FlightTogglePayload::handle
+        );
+
+        registrar.playToServer(
+                FlightInputMovementPayload.TYPE,
+                FlightInputMovementPayload.STREAM_CODEC,
+                FlightInputMovementPayload::handle
         );
 
         registrar.playToClient(

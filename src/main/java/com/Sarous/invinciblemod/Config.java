@@ -1,4 +1,3 @@
-
 package com.sarous.invinciblemod;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -35,10 +34,6 @@ public class Config {
                             1.0,
                             10000000.0
                     );
-
-    public static final ModConfigSpec.DoubleValue FLIGHT_TRAINING_MIN_SPEED = BUILDER
-            .comment("Minimum flight speed (blocks/second) required for distance-based flight training.")
-            .defineInRange("flightTrainingMinSpeed", 1.0, 0.0, 100.0);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 }
