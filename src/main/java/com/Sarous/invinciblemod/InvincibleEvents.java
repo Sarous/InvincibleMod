@@ -528,15 +528,12 @@ public class InvincibleEvents {
         }
     }
 
-    @SubscribeEvent
-    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        @SubscribeEvent
+        public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
 
         InvinciblePlayerData data =
                 player.getData(ModAttachments.PLAYER_DATA.get());
-
-        data.lastHealth = player.getHealth();
-        data.lastDamageWasDeprivation = false;
 
         AIR_DEBT.remove(player.getUUID());
 
