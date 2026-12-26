@@ -287,7 +287,7 @@ public class InvincibleEvents {
 
             // Stamina XP averages relative speed with a 50% baseline.
             double staminaTrainingFraction =
-                    (speedTrainingFraction + 0.5) / 2.0;
+                    (speedTrainingFraction + 1.0) / 2.0;
 
             data.flightTime +=
                     staminaTrainingFraction / TICKS_PER_SECOND;
