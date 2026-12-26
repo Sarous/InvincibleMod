@@ -674,14 +674,19 @@ public class InvincibleEvents {
         clearTransientPlayerState(player);
     }
 
-    @SubscribeEvent
-    public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
+        @SubscribeEvent
+        public static void onDimensionChange(
+                PlayerEvent.PlayerChangedDimensionEvent event
+        ) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
+                return;
         }
 
         LAST_FLIGHT_POSITION.remove(player.getUUID());
-    }
+
+        // Synchronize the authoritative flight distance after dimension travel.
+        syncFlightDistance(player);
+        }
 
     private static void clearTransientPlayerState(ServerPlayer player) {
         UUID playerId = player.getUUID();
