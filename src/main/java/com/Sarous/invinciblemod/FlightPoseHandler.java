@@ -1,4 +1,3 @@
-
 package com.sarous.invinciblemod;
 
 import net.minecraft.world.entity.Pose;
@@ -23,6 +22,17 @@ public class FlightPoseHandler {
      * Called on both client and server.
      */
     public static void synchronizeForcedPose(Player player) {
+
+        // Creative and Spectator must retain vanilla poses.
+        if (player.isCreative() || player.isSpectator()) {
+
+            // Release the pose previously imposed by this mod.
+            if (player.getForcedPose() == FLIGHT_POSE) {
+                player.setForcedPose(null);
+            }
+
+            return;
+        }
 
         if (player.getAbilities().flying) {
 

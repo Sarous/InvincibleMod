@@ -25,9 +25,16 @@ public class ClientFlightInput {
     private static boolean wasSprintKeyDown = false;
     private static boolean autoRunEnabled = false;
 
+    private static boolean wasInCreativeOrSpectator = false;
+
     @SubscribeEvent
     public static void onMovementInput(MovementInputUpdateEvent event) {
         if (!(event.getEntity() instanceof LocalPlayer player)) {
+            return;
+        }
+
+        // Never intercept vanilla Creative or Spectator movement.
+        if (player.isCreative() || player.isSpectator()) {
             return;
         }
 
@@ -53,6 +60,29 @@ public class ClientFlightInput {
         }
 
         FlightPoseHandler.synchronizeForcedPose(player);
+
+        // Creative and Spectator use vanilla flight exclusively.
+        if (player.isCreative() || player.isSpectator()) {
+            autoRunEnabled = false;
+            forwardSpeed = 0.0f;
+            strafeSpeed = 0.0f;
+            verticalSpeed = 0.0f;
+            flightSprintEnabled = false;
+            wasSprintKeyDown = false;
+
+            // Clear any previously reported custom flight movement
+            // when entering Creative or Spectator mode.
+            if (!wasInCreativeOrSpectator) {
+                PacketDistributor.sendToServer(
+                        new FlightInputMovementPayload(0.0, 0.0, 0.0)
+                );
+            }
+
+            wasInCreativeOrSpectator = true;
+            return;
+        }
+
+        wasInCreativeOrSpectator = false;
 
         if (!player.getAbilities().flying) {
             autoRunEnabled = false;
@@ -84,6 +114,7 @@ public class ClientFlightInput {
         boolean sprintKeyPressed = sprintKeyDown && !wasSprintKeyDown;
 
         wasSprintKeyDown = sprintKeyDown;
+
         if (sprintKeyPressed) {
             flightSprintEnabled = !flightSprintEnabled;
         }
@@ -160,8 +191,10 @@ public class ClientFlightInput {
 
         double movementX =
                 lookDirection.x * forwardSpeed + rightX * strafeSpeed;
+
         double movementZ =
                 lookDirection.z * forwardSpeed + rightZ * strafeSpeed;
+
         double movementY =
                 lookDirection.y * forwardSpeed + verticalSpeed;
 
