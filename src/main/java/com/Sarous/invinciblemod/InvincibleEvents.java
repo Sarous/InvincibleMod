@@ -1,6 +1,5 @@
 
 package com.sarous.invinciblemod;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,7 +27,6 @@ import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -41,7 +39,6 @@ public class InvincibleEvents {
 
     private static final double TICKS_PER_SECOND = 20.0;
     private static final double FLIGHT_DISTANCE_TOLERANCE = 1.10;
-
     private static final ResourceLocation FLIGHT_MODIFIER_ID =
             ResourceLocation.fromNamespaceAndPath(
                     InvincibleMod.MODID,
@@ -52,7 +49,6 @@ public class InvincibleEvents {
             new HashMap<>();
     private static final Map<UUID, Boolean> WAS_FLYING_LAST_TICK =
             new HashMap<>();
-
     /*
      * Previous server-observed position used for flight-distance tracking.
      */
@@ -62,9 +58,6 @@ public class InvincibleEvents {
     private static final Map<UUID, Double> AIR_DEBT = new HashMap<>();
 
     private static final Map<UUID, PreHitState> PRE_HIT = new HashMap<>();
-
-    private static final double AIR_BONUS_MAX = 79.0;
-    private static final double AIR_BONUS_K = 200.0;
 
     private static class PreHitState {
         double grossDamage;
@@ -85,7 +78,6 @@ public class InvincibleEvents {
                 playerId,
                 currentPosition
         );
-
         if (previousPosition == null) {
             return 0.0;
         }
@@ -104,7 +96,6 @@ public class InvincibleEvents {
                 permittedDistance
         );
     }
-
     // ===== Flight permission =====
 
     private static void applyFlightPermission(ServerPlayer player) {
@@ -114,7 +105,6 @@ public class InvincibleEvents {
         if (attribute == null) {
             return;
         }
-
         if (!attribute.hasModifier(FLIGHT_MODIFIER_ID)) {
             attribute.addPermanentModifier(new AttributeModifier(
                     FLIGHT_MODIFIER_ID,
@@ -129,7 +119,6 @@ public class InvincibleEvents {
     private static void syncStrengthData(ServerPlayer player) {
         InvinciblePlayerData data =
                 player.getData(ModAttachments.PLAYER_DATA.get());
-
         PacketDistributor.sendToPlayer(
                 player,
                 new StrengthSyncPayload(data.strengthXp)
@@ -147,7 +136,6 @@ public class InvincibleEvents {
                 new FlightDistanceSyncPayload(data.flightDistance)
         );
     }
-
     // ===== Durability: deprivation damage exclusion =====
 
     private static boolean isDeprivationDamage(DamageSource source) {
@@ -163,7 +151,6 @@ public class InvincibleEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-
         UUID playerId = player.getUUID();
 
         if (player.isCreative() || player.isSpectator()) {
@@ -178,7 +165,6 @@ public class InvincibleEvents {
 
         float currentHealth = player.getHealth();
         float healthLost = data.lastHealth - currentHealth;
-
         if (healthLost > 0.0f && !data.lastDamageWasDeprivation) {
             data.durabilityXp += healthLost;
         }
@@ -197,7 +183,6 @@ public class InvincibleEvents {
         }
 
         // ===== Stamina, soak, and flight training =====
-
         var abilities = player.getAbilities();
         boolean wasFlying = abilities.flying;
 
@@ -212,7 +197,6 @@ public class InvincibleEvents {
 
         double inputSpeedBlocksPerSecond =
                 qualifyingDistance * TICKS_PER_SECOND;
-
         // Stamina soak is derived from qualifying flight time.
         double qualifyingFlightTime = Math.max(0.0, data.flightTime);
         double soakDistanceScale =
@@ -221,7 +205,6 @@ public class InvincibleEvents {
         double staminaSoak =
                 (80.0 * qualifyingFlightTime)
                         / (soakDistanceScale + qualifyingFlightTime);
-
         /*
          * Calculate drain before soak. This value drives flight training
          * even when stamina soak reduces the actual stamina cost to zero.
@@ -232,7 +215,6 @@ public class InvincibleEvents {
                                 + inputSpeedBlocksPerSecond
                 )
                 : 0.0f;
-
         float effectiveDrainPerSecond = wasFlying
                 ? (float) Math.max(
                         0.0,
@@ -246,7 +228,6 @@ public class InvincibleEvents {
                 player.getFoodData().getFoodLevel() <= 0
                         ? 0.0f
                         : InvinciblePlayerData.STAMINA_REGEN_PER_SECOND;
-
         float staminaChangePerTick =
                 (staminaRegenerationPerSecond - effectiveDrainPerSecond)
                         / (float) TICKS_PER_SECOND;
@@ -260,7 +241,6 @@ public class InvincibleEvents {
         );
 
         // ===== Automatic flight shutdown =====
-
         if (wasFlying && data.stamina <= 0.0f) {
             abilities.flying = false;
             data.staminaDrainPerSecond = 0.0f;
@@ -272,7 +252,6 @@ public class InvincibleEvents {
         if (wasFlying) {
             double currentMaximumFlightSpeed =
                     data.getFlightVelocityMaximum();
-
             double speedTrainingFraction =
                     currentMaximumFlightSpeed > 0.0
                             ? inputSpeedBlocksPerSecond
@@ -284,7 +263,6 @@ public class InvincibleEvents {
                 data.flightDistance += qualifyingDistance;
                 syncFlightDistance(player);
             }
-
             // Stamina XP averages relative speed with a 50% baseline.
             double staminaTrainingFraction =
                     (speedTrainingFraction + 1.0) / 2.0;
@@ -294,7 +272,6 @@ public class InvincibleEvents {
         }
 
         // ===== Fall damage restoration =====
-
         if (data.flightUnlocked) {
             boolean currentlyFlying = abilities.flying;
             double currentFallDistance = player.fallDistance;
@@ -304,7 +281,6 @@ public class InvincibleEvents {
                     LAST_FALL_DISTANCE.get(playerId);
             Boolean previouslyFlying =
                     WAS_FLYING_LAST_TICK.get(playerId);
-
             if (previousFallDistance != null
                     && previousFallDistance > 3.0
                     && onGround
@@ -314,7 +290,6 @@ public class InvincibleEvents {
                     )) {
                 float restoredFallDamage =
                         (float) (previousFallDistance - 3.0);
-
                 if (restoredFallDamage > 0.0f) {
                     player.hurt(
                             player.damageSources().fall(),
@@ -322,7 +297,6 @@ public class InvincibleEvents {
                     );
                 }
             }
-
             LAST_FALL_DISTANCE.put(
                     playerId,
                     onGround ? 0.0 : currentFallDistance
@@ -335,7 +309,6 @@ public class InvincibleEvents {
     }
 
     // ===== Durability: derived soak =====
-
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLivingDamagePre(LivingDamageEvent.Pre event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
@@ -349,7 +322,6 @@ public class InvincibleEvents {
         if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return;
         }
-
         InvinciblePlayerData data =
                 player.getData(ModAttachments.PLAYER_DATA.get());
 
@@ -364,7 +336,6 @@ public class InvincibleEvents {
         float durabilitySoak = getDurabilitySoak(player);
         float penetratingDamage =
                 Math.max(0.0f, incomingDamage - durabilitySoak);
-
         event.setNewDamage(penetratingDamage);
     }
 
@@ -383,7 +354,6 @@ public class InvincibleEvents {
 
         return (float) soak;
     }
-
     // ===== Durability: air drain reduction =====
 
     @SubscribeEvent
@@ -400,14 +370,11 @@ public class InvincibleEvents {
             return;
         }
 
-        InvinciblePlayerData data =
-                player.getData(ModAttachments.PLAYER_DATA.get());
+        // Reuse the existing durability soak for air consumption reduction.
+        double damageSoak = getDurabilitySoak(player);
 
-        double airBonus =
-                AIR_BONUS_MAX
-                        * (1.0 - Math.exp(-data.durabilityXp / AIR_BONUS_K));
-
-        double airConsumptionRate = 1.0 / (1.0 + airBonus);
+        double airConsumptionRate =
+                1.0 / (1.0 + damageSoak);
 
         double accumulatedAirDebt =
                 AIR_DEBT.getOrDefault(player.getUUID(), 0.0)
@@ -419,7 +386,6 @@ public class InvincibleEvents {
                 player.getUUID(),
                 accumulatedAirDebt - airToConsume
         );
-
         event.setConsumeAirAmount(airToConsume);
     }
 
@@ -438,7 +404,6 @@ public class InvincibleEvents {
         if (!(event.getEntity() instanceof LivingEntity target)) {
             return;
         }
-
         if (target instanceof ArmorStand || player.isCreative()) {
             return;
         }
@@ -455,7 +420,6 @@ public class InvincibleEvents {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) {
             return;
         }
-
         if (!event.getSource().is(DamageTypes.PLAYER_ATTACK)) {
             return;
         }
@@ -475,7 +439,6 @@ public class InvincibleEvents {
         if (strengthExperience <= 0.0) {
             return;
         }
-
         InvinciblePlayerData data =
                 player.getData(ModAttachments.PLAYER_DATA.get());
 
@@ -489,7 +452,6 @@ public class InvincibleEvents {
     private static void applyStrengthAttribute(ServerPlayer player) {
         var attackDamageAttribute =
                 player.getAttribute(Attributes.ATTACK_DAMAGE);
-
         if (attackDamageAttribute == null) {
             return;
         }
@@ -503,7 +465,6 @@ public class InvincibleEvents {
         attackDamageAttribute.removeModifier(
                 InvincibleMod.STRENGTH_MODIFIER_ID
         );
-
         attackDamageAttribute.addPermanentModifier(
                 new AttributeModifier(
                         InvincibleMod.STRENGTH_MODIFIER_ID,
@@ -518,7 +479,6 @@ public class InvincibleEvents {
     private static double getStrengthBonus(Player player) {
         InvinciblePlayerData data =
                 player.getData(ModAttachments.PLAYER_DATA.get());
-
         double experiencePerBonus =
                 Config.STRENGTH_XP_PER_BONUS.get();
 
@@ -534,7 +494,6 @@ public class InvincibleEvents {
 
     private static int getPunchMiningTier(Player player) {
         double punchDamage = 1.0 + getStrengthBonus(player);
-
         if (punchDamage >= 7.0) return 4;
         if (punchDamage >= 6.0) return 3;
         if (punchDamage >= 5.0) return 2;
@@ -543,7 +502,6 @@ public class InvincibleEvents {
 
         return -1;
     }
-
     private static int getRequiredMiningTier(BlockState blockState) {
         if (blockState.is(BlockTags.NEEDS_DIAMOND_TOOL)) return 3;
         if (blockState.is(BlockTags.NEEDS_IRON_TOOL)) return 2;
@@ -556,7 +514,6 @@ public class InvincibleEvents {
     @SubscribeEvent
     public static void onHarvestCheck(PlayerEvent.HarvestCheck event) {
         Player player = event.getEntity();
-
         if (player.isCreative() || player.isSpectator()) {
             return;
         }
@@ -575,7 +532,6 @@ public class InvincibleEvents {
             event.setCanHarvest(true);
         }
     }
-
     @SubscribeEvent(priority = EventPriority.NORMAL)
     public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
         Player player = event.getEntity();
@@ -589,7 +545,6 @@ public class InvincibleEvents {
         if (strengthBonus <= 0.0) {
             return;
         }
-
         BlockState blockState = event.getState();
         float blockDestroySpeed = blockState.getDestroySpeed(
                 player.level(),
@@ -605,7 +560,6 @@ public class InvincibleEvents {
 
         double relativeStrengthCap =
                 blockDestroySpeed * relativeBlockMultiplier;
-
         double appliedStrengthBonus =
                 Math.min(strengthBonus, relativeStrengthCap);
 
@@ -621,7 +575,6 @@ public class InvincibleEvents {
     }
 
     // ===== Lifecycle =====
-
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
@@ -635,7 +588,6 @@ public class InvincibleEvents {
         data.lastDamageWasDeprivation = false;
 
         clearTransientPlayerState(player);
-
         applyStrengthAttribute(player);
         syncStrengthData(player);
         syncFlightDistance(player);
@@ -653,7 +605,6 @@ public class InvincibleEvents {
 
         InvinciblePlayerData data =
                 player.getData(ModAttachments.PLAYER_DATA.get());
-
         clearTransientPlayerState(player);
 
         applyStrengthAttribute(player);
@@ -673,7 +624,6 @@ public class InvincibleEvents {
 
         clearTransientPlayerState(player);
     }
-
         @SubscribeEvent
         public static void onDimensionChange(
                 PlayerEvent.PlayerChangedDimensionEvent event
@@ -687,10 +637,8 @@ public class InvincibleEvents {
         // Synchronize the authoritative flight distance after dimension travel.
         syncFlightDistance(player);
         }
-
     private static void clearTransientPlayerState(ServerPlayer player) {
         UUID playerId = player.getUUID();
-
         AIR_DEBT.remove(playerId);
         LAST_FALL_DISTANCE.remove(playerId);
         WAS_FLYING_LAST_TICK.remove(playerId);
