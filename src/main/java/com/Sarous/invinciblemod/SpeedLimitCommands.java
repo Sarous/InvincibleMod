@@ -22,7 +22,7 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 public final class SpeedLimitCommands {
 
     private static final double MIN_SPEED_LIMIT = 0.1;
-    private static final double MAX_SPEED_LIMIT = 100.0;
+    private static final double MAX_SPEED_LIMIT = 75.0;
     private static final double DISABLED_VALUE = -1.0;
 
     private SpeedLimitCommands() {
@@ -164,7 +164,7 @@ public final class SpeedLimitCommands {
         context.getSource().sendFailure(
                 Component.literal(
                         "Invalid speed limit. Use -1 to disable the limit, "
-                                + "or a value between 0.1 and 100.0 blocks per second."
+                                + "or a value between 0.1 and 75.0 blocks per second."
                 )
         );
 
