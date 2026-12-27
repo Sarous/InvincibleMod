@@ -25,6 +25,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.HashMap;
@@ -58,11 +59,13 @@ public class InvincibleEvents {
     private static final Map<UUID, Double> AIR_DEBT = new HashMap<>();
 
     private static final Map<UUID, PreHitState> PRE_HIT = new HashMap<>();
+    private static final long PRE_HIT_MAX_AGE_TICKS = 20L;
 
-    private static class PreHitState {
+        private static class PreHitState {
         double grossDamage;
         float targetHealthBefore;
-    }
+        long createdAtTick;
+        }
 
     // ===== Flight distance measurement =====
 
@@ -412,6 +415,9 @@ public class InvincibleEvents {
         hitState.grossDamage = event.getAmount();
         hitState.targetHealthBefore = target.getHealth();
 
+        hitState.createdAtTick =
+                player.serverLevel().getServer().overworld().getGameTime();
+
         PRE_HIT.put(target.getUUID(), hitState);
     }
 
@@ -446,6 +452,17 @@ public class InvincibleEvents {
         applyStrengthAttribute(player);
         syncStrengthData(player);
     }
+
+        @SubscribeEvent
+        public static void onServerTick(ServerTickEvent.Post event) {
+                long currentTick =
+                        event.getServer().overworld().getGameTime();
+
+                PRE_HIT.entrySet().removeIf(entry ->
+                        currentTick - entry.getValue().createdAtTick
+                                >= PRE_HIT_MAX_AGE_TICKS
+                );
+        }
 
     // ===== Strength: derived bonus, applied to attribute =====
 

@@ -119,15 +119,10 @@ public class ExperienceCommands {
             () -> Component.literal(
                 "=== Invincible Experience ===\n"
                 + "\n"
-                + "--- Strength ---\n"
                 + "Strength XP: " + data.strengthXp + "\n"
                 + "Bonus Attack Damage: +" + derivedAttackDamage + "\n"
-                + "\n"
-                + "--- Durability ---\n"
                 + "Durability XP: " + data.durabilityXp + "\n"
                 + "Derived Durability Soak: " + derivedDurabilitySoak + "\n"
-                + "\n"
-                + "--- Flight ---\n"
                 + "Flight Distance: " + data.flightDistance + "\n"
                 + "Maximum Flight Speed: " + maximumFlightSpeed
                     + " blocks/second\n"
