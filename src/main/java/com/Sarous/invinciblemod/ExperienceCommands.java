@@ -120,13 +120,12 @@ public class ExperienceCommands {
                 "=== Invincible Experience ===\n"
                 + "\n"
                 + "Strength XP: " + data.strengthXp + "\n"
-                + "Bonus Attack Damage: +" + derivedAttackDamage + "\n"
                 + "Durability XP: " + data.durabilityXp + "\n"
-                + "Derived Durability Soak: " + derivedDurabilitySoak + "\n"
                 + "Flight Distance: " + data.flightDistance + "\n"
-                + "Maximum Flight Speed: " + maximumFlightSpeed
-                    + " blocks/second\n"
                 + "Flight Time: " + data.flightTime + "\n"
+                + "Bonus Damage: +" + derivedAttackDamage + "\n"
+                + "Damage Soak: " + derivedDurabilitySoak + "\n"
+                + "Maximum Flight Speed: " + maximumFlightSpeed + " blocks/second\n"
                 + "Flight Stamina Soak: " + derivedStaminaSoak
             ),
             false
