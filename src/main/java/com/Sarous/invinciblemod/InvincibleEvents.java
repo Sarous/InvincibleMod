@@ -261,11 +261,17 @@ public class InvincibleEvents {
                                     / currentMaximumFlightSpeed
                             : 0.0;
 
-            // Record qualifying straight-line distance.
-            if (qualifyingDistance > 0.0) {
-                data.flightDistance += qualifyingDistance;
-                syncFlightDistance(player);
-            }
+        // Record flight distance exceeding the speed training threshold.
+        double speedSoak = currentMaximumFlightSpeed / 4.0;
+        double speedExperience = Math.max(
+                0.0,
+                (inputSpeedBlocksPerSecond - speedSoak)*1.4
+        ) / TICKS_PER_SECOND;
+
+        if (speedExperience > 0.0) {
+        data.flightDistance += speedExperience;
+        syncFlightDistance(player);
+        }
             // Stamina XP averages relative speed with a 50% baseline.
             double staminaTrainingFraction =
                     (speedTrainingFraction + 1.0) / 2.0;
