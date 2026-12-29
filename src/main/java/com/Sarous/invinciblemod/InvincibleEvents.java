@@ -261,23 +261,25 @@ public class InvincibleEvents {
                                     / currentMaximumFlightSpeed
                             : 0.0;
 
-        // Record flight distance exceeding the speed training threshold.
+        // Speed XP: require 25% of maximum speed, then apply compensation.
         double speedSoak = currentMaximumFlightSpeed / 4.0;
         double speedExperience = Math.max(
                 0.0,
-                (inputSpeedBlocksPerSecond - speedSoak)*1.4
-        ) / TICKS_PER_SECOND;
+                inputSpeedBlocksPerSecond - speedSoak
+        ) * 1.4 / TICKS_PER_SECOND;
 
+        // Record speed experience.
         if (speedExperience > 0.0) {
-        data.flightDistance += speedExperience;
-        syncFlightDistance(player);
+                data.flightDistance += speedExperience;
+                syncFlightDistance(player);
         }
-            // Stamina XP averages relative speed with a 50% baseline.
-            double staminaTrainingFraction =
-                    (speedTrainingFraction + 1.0) / 2.0;
 
-            data.flightTime +=
-                    staminaTrainingFraction / TICKS_PER_SECOND;
+        // Stamina XP: average speed experience with baseline flight time.
+                double staminaExperience =
+                (speedExperience * TICKS_PER_SECOND + 1.0)
+                / (2.0 * TICKS_PER_SECOND);
+
+        data.flightTime += staminaExperience;
         }
 
         // ===== Fall damage restoration =====
