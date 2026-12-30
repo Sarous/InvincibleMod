@@ -51,6 +51,10 @@ public class StaminaSyncEvents {
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            InvinciblePlayerData data =
+        player.getData(ModAttachments.PLAYER_DATA.get());
+        data.stamina = InvinciblePlayerData.MAX_STAMINA;
+        data.staminaDrainPerSecond = 0.0f;
             syncStamina(player, "respawn");
         }
     }

@@ -713,11 +713,6 @@ public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
 
     clearTransientPlayerState(player);
 
-    // Restore stamina on respawn.
-    data.stamina = InvinciblePlayerData.MAX_STAMINA;
-    data.staminaDrainPerSecond = 0.0f;
-    syncStamina(player, "respawn");
-
     applyStrengthAttribute(player);
     syncStrengthData(player);
     syncFlightDistance(player);
