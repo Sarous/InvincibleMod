@@ -702,24 +702,30 @@ public class InvincibleEvents {
         }
     }
 
-    @SubscribeEvent
-    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
-
-        InvinciblePlayerData data =
-                player.getData(ModAttachments.PLAYER_DATA.get());
-        clearTransientPlayerState(player);
-
-        applyStrengthAttribute(player);
-        syncStrengthData(player);
-        syncFlightDistance(player);
-
-        if (data.flightUnlocked) {
-            applyFlightPermission(player);
-        }
+@SubscribeEvent
+public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+    if (!(event.getEntity() instanceof ServerPlayer player)) {
+        return;
     }
+
+    InvinciblePlayerData data =
+            player.getData(ModAttachments.PLAYER_DATA.get());
+
+    clearTransientPlayerState(player);
+
+    // Restore stamina on respawn.
+    data.stamina = InvinciblePlayerData.MAX_STAMINA;
+    data.staminaDrainPerSecond = 0.0f;
+    syncStamina(player, "respawn");
+
+    applyStrengthAttribute(player);
+    syncStrengthData(player);
+    syncFlightDistance(player);
+
+    if (data.flightUnlocked) {
+        applyFlightPermission(player);
+    }
+}
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
