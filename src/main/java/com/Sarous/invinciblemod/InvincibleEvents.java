@@ -162,8 +162,8 @@ public class InvincibleEvents {
         UUID playerId = player.getUUID();
 
         if (player.isCreative() || player.isSpectator()) {
-            LAST_FLIGHT_POSITION.remove(playerId);
-            return;
+                clearTransientPlayerState(player);
+                return;
         }
 
         InvinciblePlayerData data =
