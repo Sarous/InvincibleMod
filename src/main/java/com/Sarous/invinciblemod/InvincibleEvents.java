@@ -1,10 +1,10 @@
-
 package com.sarous.invinciblemod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -13,6 +13,9 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -25,6 +28,8 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.BlockDropsEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -461,6 +466,90 @@ public class InvincibleEvents {
         syncStrengthData(player);
     }
 
+        // ===== Strength: mining experience =====
+
+        private static int getBlockMiningTier(BlockState blockState) {
+
+        if (blockState.is(BlockTags.NEEDS_DIAMOND_TOOL)) return 4;
+        if (blockState.is(BlockTags.NEEDS_IRON_TOOL)) return 3;
+        if (blockState.is(BlockTags.NEEDS_STONE_TOOL)) return 2;
+        if (blockState.requiresCorrectToolForDrops()) return 1;
+        return 0;
+        }
+
+        private static int getPickaxeMiningTier(ItemStack item) {
+        if (item.is(Items.NETHERITE_PICKAXE)) return 5;
+        if (item.is(Items.DIAMOND_PICKAXE)) return 4;
+        if (item.is(Items.IRON_PICKAXE)) return 3;
+        if (item.is(Items.STONE_PICKAXE)) return 2;
+        if (item.is(Items.WOODEN_PICKAXE) || item.is(Items.GOLDEN_PICKAXE)) return 1;
+        return 0;
+        }
+        public static void refreshStrength(ServerPlayer player) {
+        applyStrengthAttribute(player);
+        syncStrengthData(player);
+        }
+
+        @SubscribeEvent
+        public static void onBlockBreak(BlockDropsEvent event) {
+
+        if (!(event.getBreaker() instanceof ServerPlayer player)) {
+                return;
+        }
+
+        if (player.isCreative() || player.isSpectator()) {
+                return;
+        }
+
+        refreshStrength(player);
+
+        InvinciblePlayerData data =
+                player.getData(ModAttachments.PLAYER_DATA.get());
+
+        double attackBonus = player.getAttribute(Attributes.ATTACK_DAMAGE)
+                .getModifier(InvincibleMod.STRENGTH_MODIFIER_ID) != null
+                ? player.getAttribute(Attributes.ATTACK_DAMAGE)
+                        .getModifier(InvincibleMod.STRENGTH_MODIFIER_ID)
+                        .amount()
+                : 0.0;
+
+        boolean withPickaxe = player.getMainHandItem().is(ItemTags.PICKAXES);
+        boolean unarmed = player.getMainHandItem().isEmpty();
+
+        double xpAward = 0.0;
+
+        if (unarmed) {
+
+        double strengthTier = Math.max(0.0, attackBonus);
+        double blockTier = getBlockMiningTier(event.getState());
+
+        xpAward = Math.max(0.0, blockTier + 3.0 - strengthTier);
+
+        System.out.println("[MINING XP, Unarmed] BlockTier=" + blockTier
+                + " | AttackBonus=" + attackBonus
+                + " | XPAward=" + xpAward);
+        }
+
+        if (withPickaxe) {
+
+                double pickaxeTier = getPickaxeMiningTier(player.getMainHandItem());
+                double strengthTier = Math.max(0.0, attackBonus);
+                double blockTier = getBlockMiningTier(event.getState());
+
+                double remainingTier = Math.max(0.0, blockTier - pickaxeTier);
+                xpAward = Math.max(0.0, remainingTier + 2.0 - strengthTier);
+
+                System.out.println("[MINING XP, withPickaxe] BlockTier=" + blockTier
+                        + " | PickaxeTier=" + pickaxeTier
+                        + " | AttackBonus=" + attackBonus
+                        + " | XPAward=" + xpAward);
+        }
+
+        if (unarmed || withPickaxe) {
+                data.strengthXp += xpAward;
+        }
+        }
+
         @SubscribeEvent
         public static void onServerTick(ServerTickEvent.Post event) {
                 long currentTick =
@@ -474,7 +563,7 @@ public class InvincibleEvents {
 
     // ===== Strength: derived bonus, applied to attribute =====
 
-    private static void applyStrengthAttribute(ServerPlayer player) {
+    public static void applyStrengthAttribute(ServerPlayer player) {
         var attackDamageAttribute =
                 player.getAttribute(Attributes.ATTACK_DAMAGE);
         if (attackDamageAttribute == null) {
