@@ -524,10 +524,6 @@ public class InvincibleEvents {
         double blockTier = getBlockMiningTier(event.getState());
 
         xpAward = Math.max(0.0, blockTier + 3.0 - strengthTier);
-
-        System.out.println("[MINING XP, Unarmed] BlockTier=" + blockTier
-                + " | AttackBonus=" + attackBonus
-                + " | XPAward=" + xpAward);
         }
 
         if (withPickaxe) {
@@ -538,11 +534,6 @@ public class InvincibleEvents {
 
                 double remainingTier = Math.max(0.0, blockTier - pickaxeTier);
                 xpAward = Math.max(0.0, remainingTier + 2.0 - strengthTier);
-
-                System.out.println("[MINING XP, withPickaxe] BlockTier=" + blockTier
-                        + " | PickaxeTier=" + pickaxeTier
-                        + " | AttackBonus=" + attackBonus
-                        + " | XPAward=" + xpAward);
         }
 
         if (unarmed || withPickaxe) {
