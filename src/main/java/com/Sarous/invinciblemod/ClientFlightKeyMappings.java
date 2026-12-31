@@ -19,7 +19,7 @@ public class ClientFlightKeyMappings {
             new KeyMapping(
                     "Invincible: Auto Run (Flying)",
                     InputConstants.Type.KEYSYM,
-                    GLFW.GLFW_KEY_GRAVE_ACCENT,
+                    GLFW.GLFW_KEY_LEFT_ALT,
                     "key.categories.misc"
             );
 
