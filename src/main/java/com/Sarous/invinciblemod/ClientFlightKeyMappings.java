@@ -17,7 +17,7 @@ public class ClientFlightKeyMappings {
 
     public static final KeyMapping AUTO_RUN =
             new KeyMapping(
-                    "key.invinciblemod.auto_run",
+                    "Invincible: Auto Run (Flying)",
                     InputConstants.Type.KEYSYM,
                     GLFW.GLFW_KEY_GRAVE_ACCENT,
                     "key.categories.misc"
