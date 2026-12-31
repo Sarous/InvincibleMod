@@ -30,7 +30,7 @@ public class Config {
                     .comment("Distance scaling factor for flight stamina soak. Lower = faster growth. Default: 100000")
                     .defineInRange(
                             "flightSoakDistanceScale",
-                            100000.0,
+                            80000.0,
                             1.0,
                             10000000.0
                     );
