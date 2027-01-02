@@ -26,7 +26,7 @@ public class InvinciblePlayerData {
     public static final float STAMINA_REGEN_PER_SECOND = 1.0f;
 
     // Baseline flight drain, before any per-block modifier.
-    public static final float BASE_FLIGHT_DRAIN_PER_SECOND = 5.0f;
+    public static final float BASE_FLIGHT_DRAIN_PER_SECOND = 3.0f;
 
     public float stamina = MAX_STAMINA;
 

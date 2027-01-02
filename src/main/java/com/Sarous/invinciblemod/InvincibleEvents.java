@@ -211,7 +211,7 @@ public class InvincibleEvents {
                 Config.FLIGHT_SOAK_DISTANCE_SCALE.get();
 
         double staminaSoak =
-                (80.0 * qualifyingFlightTime)
+                (78.0 * qualifyingFlightTime)
                         / (soakDistanceScale + qualifyingFlightTime);
         /*
          * Calculate drain before soak. This value drives flight training
